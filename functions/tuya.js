@@ -231,6 +231,18 @@ async function getDeviceStatus(deviceId) {
   });
 }
 
+/** Offline-Fehler mit gerätespezifischem Hinweis (Lichterkette: Stecker/Strom statt Router). */
+function offlineError(device) {
+  const n = String(device.name || "").trim();
+  if (n.toLowerCase().includes("lichterkette")) {
+    return new Error(
+      "💡 Lichterkette reagiert nicht – vermutlich nicht eingesteckt oder Strom aus " +
+      "(Steckdose prüfen oder Schalter in Corinas Zimmer)."
+    );
+  }
+  return new Error(`Gerät "${n}" ist offline. (Router an? Plug im WLAN?)`);
+}
+
 async function setPower(nameOrId, on) {
   let devices = await listDevices();
   // Versuche erst exakte ID
@@ -242,7 +254,7 @@ async function setPower(nameOrId, on) {
     throw new Error(`Gerät "${nameOrId}" nicht gefunden.${hint}`);
   }
   if (!device.online) {
-    throw new Error(`Gerät "${device.name}" ist offline. (Router an? Plug im WLAN?)`);
+    throw offlineError(device);
   }
   const code = findSwitchCode(device.status);
   await apiCall({
@@ -267,7 +279,7 @@ async function startIrrigation(nameOrId, minutes) {
     throw new Error(`Gerät "${nameOrId}" nicht gefunden.`);
   }
   if (!device.online) {
-    throw new Error(`Gerät "${device.name}" ist offline.`);
+    throw offlineError(device);
   }
   
   const statusCodes = (device.status || []).map(s => s.code);
@@ -323,7 +335,7 @@ async function startIrrigationChannel(nameOrId, minutes, channel) {
   let device = devices.find((d) => d.id === nameOrId);
   if (!device) device = findDevice(devices, nameOrId);
   if (!device) throw new Error(`Gerät "${nameOrId}" nicht gefunden.`);
-  if (!device.online) throw new Error(`Gerät "${device.name}" ist offline.`);
+  if (!device.online) throw offlineError(device);
 
   const switchCode = `switch_${channel}`;
   const countdownCode = `countdown_${channel}`;
@@ -393,7 +405,7 @@ async function stopIrrigation(nameOrId) {
     throw new Error(`Gerät "${nameOrId}" nicht gefunden.`);
   }
   if (!device.online) {
-    throw new Error(`Gerät "${device.name}" ist offline.`);
+    throw offlineError(device);
   }
   
   const statusCodes = (device.status || []).map(s => s.code);

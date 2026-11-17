@@ -2,7 +2,7 @@
   "name": "hausamsee-functions",
   "description": "Firebase Cloud Functions für Haus am See – WhatsApp Chatbot & Nachrichten-Forwarding",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "scripts": {

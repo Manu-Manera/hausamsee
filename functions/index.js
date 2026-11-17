@@ -5729,7 +5729,7 @@ exports.siriWebhook = onRequest(async (req, res) => {
         if (!status.online) {
           return res.json({
             success: false,
-            speech: "Lichterkette ist offline. Router an? Plug im WLAN?",
+            speech: "Lichterkette reagiert nicht. Vermutlich nicht eingesteckt oder Strom aus. Prüfe die Steckdose oder den Schalter in Corinas Zimmer.",
           });
         }
         if (status.on == null) {
