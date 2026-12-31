@@ -31,7 +31,8 @@ function helpText() {
     "3 · Salat an/aus\n" +
     "4 · Tomaten an/aus\n" +
     "5 · Alles stoppen (Pumpe und alle Ventile)\n\n" +
-    "Einfach die Zahl schicken. 1–4 schalten um: an wenn aus, aus wenn an."
+    "Einfach die Zahl schicken. 1–4 schalten um: an wenn aus, aus wenn an.\n\n" +
+    "🎤 Sprachbefehle: https://manu-manera.github.io/hausamsee/siri-kurzbefehle.html"
   );
 }
 

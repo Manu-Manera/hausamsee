@@ -3951,7 +3951,8 @@ const HELP_TEXT =
   `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n` +
   `🔁 "Erinnere mich einmal die Woche an: Müll" · "täglich um 8 Medikamente"\n` +
   `🗑️ "Erinnerung für Müll entfernen" · "Meine Erinnerungen"\n\n` +
-  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen\n\n` +
+  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen\n` +
+  `🎤 Sprachbefehle iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Zimmer-Bewerber*\n` +
   `➕ "Bewerber: Lisa, 25 | Studentin, super sympatisch | +41 79 123 45 67"\n` +
   `📸 Foto + Caption "Foto Bewerber Lisa" — Foto anhängen\n` +
@@ -4005,7 +4006,8 @@ const HELP_TEXT_EN =
   `🔔 "Remind me 30.4. at 8am: Pay bill"\n` +
   `🔁 "Remind me every week: trash" · "daily at 8 medication"\n` +
   `🗑️ "Delete reminder trash" · "My reminders"\n\n` +
-  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all\n\n` +
+  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all\n` +
+  `🎤 Voice shortcuts iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Room applicants*\n` +
   `➕ "Applicant: Lisa, 25 | Student, very friendly | +41 79 123 45 67"\n` +
   `📋 "Applicants"\n` +
@@ -4054,7 +4056,8 @@ const HELP_TEXT_FR =
   `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n` +
   `🔁 "Rappelle-moi chaque semaine: poubelle" · "chaque jour à 8h médicaments"\n` +
   `🗑️ "Rappel poubelle supprimer" · "Mes rappels"\n\n` +
-  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter\n\n` +
+  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter\n` +
+  `🎤 Raccourcis vocaux iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Candidats chambre*\n` +
   `➕ "Candidat: Lisa, 25 | Étudiante, très sympa | +41 79 123 45 67"\n` +
   `📋 "Candidats"\n` +
