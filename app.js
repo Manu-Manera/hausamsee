@@ -444,6 +444,7 @@ async function initWeather() {
     }
 
     w.classList.remove("weather-hero--error");
+    loadLakeTemp().catch((err) => console.warn("[See]", err));
   } catch (e) {
     console.warn("[Wetter]", e);
     w.classList.add("weather-hero--error");
@@ -458,7 +459,28 @@ async function initWeather() {
     if ($("weatherDesc")) $("weatherDesc").textContent = "Wetterdaten momentan nicht verfügbar.";
     if ($("weatherDetail")) $("weatherDetail").textContent = "";
     if ($("weatherUpdated")) $("weatherUpdated").textContent = "";
+    if ($("weatherLake")) {
+      $("weatherLake").textContent = "";
+      $("weatherLake").classList.add("hidden");
+    }
   }
+}
+
+async function loadLakeTemp() {
+  const el = document.getElementById("weatherLake");
+  if (!el) return;
+  const res = await fetch("https://europe-west1-haus-am-see-d91ef.cloudfunctions.net/lakeTemp");
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json();
+  if (j?.tempC == null || Number.isNaN(Number(j.tempC))) {
+    el.textContent = "";
+    el.classList.add("hidden");
+    return;
+  }
+  const temp = Number(j.tempC).toLocaleString("de-CH", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  el.textContent = `See ${temp}°`;
+  el.title = j.measuredAt ? `Pfäffikersee, ${j.measuredAt}` : "Pfäffikersee";
+  el.classList.remove("hidden");
 }
 
 /* ==========================================================================

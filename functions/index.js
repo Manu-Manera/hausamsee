@@ -4106,6 +4106,12 @@ function getHelpText(lang) {
   return HELP_TEXT;
 }
 
+function isHelpQuery(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return false;
+  return /^(hilfe|help|aide|commands?|befehle|was kannst du(?: eigentlich| alles| so)?|what can you do|que (?:peux|sais)-tu(?: faire)?)\s*[?.!]*$/i.test(s);
+}
+
 /**
  * Versucht, die Nachricht als einen bestimmten Command zu verarbeiten.
  * Return: true wenn behandelt, false wenn nichts zutraf.
@@ -4141,8 +4147,10 @@ async function dispatch(ctx) {
     rawInput = shortcut.command;
   }
 
-  // 0) Hilfe-Befehl → wird vom LLM behandelt (erkennt Sprache automatisch)
-  //    Nicht mehr regelbasiert, damit das LLM in der richtigen Sprache antworten kann
+  if (isHelpQuery(rawInput)) {
+    await reply(getHelpText(detectLanguage(rawInput)));
+    return true;
+  }
 
   // 0.4) Miete / Zimmerpreis (Website-Inserat)
   if (isMieteQuery(rawInput)) {
@@ -5679,7 +5687,11 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
   }
 
   const directHouse =
-    !mediaId && (chatShortcuts.looksLike(effectiveText) || recurringReminders.looksLike(effectiveText));
+    !mediaId && (
+      chatShortcuts.looksLike(effectiveText) ||
+      recurringReminders.looksLike(effectiveText) ||
+      isHelpQuery(effectiveText)
+    );
   const useLlm = !mediaId && llmRouter.isLlmEnabled() && !directHouse;
   const rulesFirst = llmRouter.isLlmRulesFirst() || directHouse;
   const history = useLlm ? await chatHistory.loadChatHistory(from) : [];
@@ -8245,4 +8257,54 @@ exports.testPolsterAlert = onRequest(async (req, res) => {
     failList,
   });
 });
+
+const LAKE_TEMP_SOURCE = "https://www.badi-info.ch/_temp/pfaeffikersee.htm";
+let lakeTempCache = { at: 0, payload: null };
+
+async function readLakeTemp() {
+  const now = Date.now();
+  if (lakeTempCache.payload && now - lakeTempCache.at < 20 * 60 * 1000) {
+    return lakeTempCache.payload;
+  }
+  const res = await fetch(LAKE_TEMP_SOURCE, {
+    headers: { "User-Agent": "HausAmSee/1.0 (https://manu-manera.github.io/hausamsee/)" },
+  });
+  if (!res.ok) throw new Error(`badi-info ${res.status}`);
+  const html = await res.text();
+  const tempMatch = html.match(/id="t3">\s*([0-9]+(?:[.,][0-9]+)?)/i);
+  const timeMatch = html.match(/<small>([^<]*um\s+\d{1,2}:\d{2}[^<]*)</i);
+  const tempC = tempMatch ? Number(String(tempMatch[1]).replace(",", ".")) : NaN;
+  if (!Number.isFinite(tempC) || tempC < -2 || tempC > 35) {
+    throw new Error("keine Seetemperatur");
+  }
+  const payload = {
+    ok: true,
+    tempC,
+    measuredAt: timeMatch ? timeMatch[1].replace(/&rsaquo;.*$/, "").replace(/\s+/g, " ").trim() : null,
+    source: "Seerettungsdienst Pfäffikersee",
+    sourceUrl: "https://www.retti.ch/weather",
+  };
+  lakeTempCache = { at: now, payload };
+  return payload;
+}
+
+exports.lakeTemp = onRequest(
+  { cors: true, invoker: "public", timeoutSeconds: 20, memory: "256MiB" },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "GET");
+      res.set("Access-Control-Allow-Headers", "Content-Type");
+      return res.status(204).send("");
+    }
+    try {
+      const payload = await readLakeTemp();
+      res.set("Cache-Control", "public, max-age=600");
+      return res.json(payload);
+    } catch (e) {
+      logger.warn("lakeTemp", e?.message || e);
+      return res.status(502).json({ ok: false, error: "Seetemperatur gerade nicht verfügbar" });
+    }
+  }
+);
 

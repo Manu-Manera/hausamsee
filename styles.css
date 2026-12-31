@@ -557,6 +557,15 @@ a:hover { color: var(--terracotta); }
   font-size: 0.76rem;
   color: var(--text-muted);
 }
+.weather-hero-lake {
+  margin: 3px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+.weather-hero-lake.hidden {
+  display: none;
+}
 
 /* Stündliche Aussicht (heute + morgen) */
 .weather-hourly {
