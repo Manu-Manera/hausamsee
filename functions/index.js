@@ -27,7 +27,9 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { AsyncLocalStorage } = require("async_hooks");
 const logger = require("firebase-functions/logger");
+const telegramTurn = new AsyncLocalStorage();
 
 // Smart-Plug-Provider: "tuya" (Default, für Smart Life / Maxcio / Tapo-Tuya-Varianten)
 // oder "meross" (für Refoss / Meross). Beide Module haben die gleiche Schnittstelle.
@@ -507,6 +509,11 @@ function whatsAppProactiveErrorHint(sendResult) {
 }
 
 async function broadcast(text) {
+  const groups = telegram.isConfigured() ? await telegram.listGroups(db) : [];
+  if (groups.length) {
+    await Promise.all(groups.map((chatId) => telegram.sendText(chatId, text)));
+    return;
+  }
   const { recipients } = cfg();
   if (!recipients.length) return;
   await Promise.all(recipients.map((r) => sendWhatsApp(r, text)));
@@ -674,6 +681,8 @@ async function saveWhatsAppNumber(name, whatsappNumber) {
 
 async function telegramChatIdForTarget(to) {
   if (!telegram.isConfigured()) return null;
+  const turn = telegramTurn.getStore();
+  if (turn?.replyChatId && telegram.isTelegramAddress(to)) return String(turn.replyChatId);
   if (telegram.isTelegramAddress(to)) return telegram.chatIdFromAddress(to);
   return telegram.chatIdForWhatsAppTarget(db, to, resolveResidentFromWhatsApp);
 }
@@ -5598,7 +5607,7 @@ async function handleTelegramPairing({ db, userId, chatId, text, senderName, use
     await telegram.savePairState(db, userId, { step: "await_code", username: username || "" });
     await telegram.sendText(
       chatId,
-      "Hoi, ich bin Gustav vom Haus am See. Dieser Bot ist privat.\n\nSchick den WG-Zugangscode, den du von Manu bekommen hast."
+      "Hoi, ich bin Gustav vom Haus am See. Verbinden geht nur hier im Privatchat.\n\nSchick den WG-Zugangscode, den du von Manu bekommen hast."
     );
     return null;
   }
@@ -5646,6 +5655,37 @@ exports.telegramWebhook = onRequest(
 
     try {
       const update = req.body || {};
+      const membership = update.my_chat_member;
+      if (membership) {
+        const chat = membership.chat || {};
+        const chatId = String(chat.id || "");
+        const chatType = chat.type || "";
+        const actor = membership.from || {};
+        const newStatus = membership.new_chat_member?.status || "";
+        if ((chatType === "group" || chatType === "supergroup") && chatId) {
+          if (newStatus === "left" || newStatus === "kicked") {
+            await telegram.removeGroup(db, chatId);
+          } else if (newStatus === "member" || newStatus === "administrator") {
+            const pairedActor = actor.id ? await telegram.getPairedUser(db, actor.id) : null;
+            if (!pairedActor) {
+              await telegram.sendText(chatId, "Gustav kommt nur in WG-Gruppen. Bitte zuerst privat mit /start verbinden, dann den Bot nochmals hinzufügen.");
+              await telegram.leaveChat(chatId);
+            } else {
+              await telegram.saveGroup(db, chatId, {
+                title: chat.title || "",
+                addedBy: pairedActor.name,
+                addedById: String(actor.id),
+              });
+              await telegram.sendText(
+                chatId,
+                `Hoi, Gustav ist in der Gruppe. In der Gruppe bitte mit @Gustav oder /hilfe ansprechen. Verbinden weiterhin privat mit /start.`
+              );
+            }
+          }
+        }
+        return res.status(200).send("ok");
+      }
+
       const callback = update.callback_query;
       const msg = update.message || callback?.message;
       const fromUser = callback?.from || update.message?.from;
@@ -5658,72 +5698,119 @@ exports.telegramWebhook = onRequest(
       const username = fromUser.username || "";
       const from = telegram.addressFromChatId(userId);
       const reply = (t) => telegram.sendText(chatId, t);
+      const isGroup = chatType === "group" || chatType === "supergroup";
 
-      if (chatType !== "private") {
-        await telegram.sendText(chatId, "Gustav antwortet nur im privaten Chat, nicht in Gruppen.");
+      if (chatType !== "private" && !isGroup) {
         return res.status(200).send("ok");
       }
 
-      if (!(await telegram.checkRateLimit(db, userId))) {
-        await reply("Bitte kurz warten – zu viele Nachrichten auf einmal.");
-        return res.status(200).send("ok");
-      }
+      return await telegramTurn.run({ replyChatId: chatId, userId }, async () => {
+        if (!(await telegram.checkRateLimit(db, userId))) {
+          await reply("Bitte kurz warten – zu viele Nachrichten auf einmal.");
+          return res.status(200).send("ok");
+        }
 
-      if (callback) {
         const paired = await telegram.getPairedUser(db, userId);
-        if (!paired) {
-          await telegram.sendText(chatId, "Bitte zuerst mit dem WG-Code verbinden. Schreib /start.");
+
+        if (isGroup) {
+          const allowed = await telegram.isAllowedGroup(db, chatId);
+          const rawText = String((update.message && (update.message.text || update.message.caption)) || "");
+          if (/^\/gruppe(?:@\w+)?$/i.test(rawText.trim())) {
+            if (!paired) {
+              await reply("Bitte zuerst privat mit /start und dem WG-Code verbinden.");
+              return res.status(200).send("ok");
+            }
+            await telegram.saveGroup(db, chatId, {
+              title: (update.message?.chat || {}).title || "",
+              addedBy: paired.name,
+              addedById: userId,
+            });
+            await reply("Diese Gruppe ist freigeschaltet. Sprecht mich mit @Gustav oder /hilfe an.");
+            return res.status(200).send("ok");
+          }
+          if (!allowed) {
+            if (paired && telegram.isGroupAddressed(update.message || {}, "")) {
+              await reply("Diese Gruppe ist noch nicht freigeschaltet. Ein verbundenes WG-Mitglied schreibt /gruppe.");
+            }
+            return res.status(200).send("ok");
+          }
+        }
+
+        if (callback) {
+          if (!paired) {
+            await telegram.sendText(chatId, "Bitte zuerst privat mit /start verbinden.");
+            return res.status(200).send("ok");
+          }
+          await telegram.answerCallback(callback.id);
+          const buttonId = callback.data || "";
+          if (String(buttonId).startsWith("poll_")) {
+            await handlePollButtonReply({ from, buttonId, senderName: paired.name, reply });
+            return res.status(200).send("ok");
+          }
+          if (String(buttonId).startsWith("remind_")) {
+            await handleRemindButtonReply({ from, buttonId, reply });
+            return res.status(200).send("ok");
+          }
           return res.status(200).send("ok");
         }
-        await telegram.answerCallback(callback.id);
-        const buttonId = callback.data || "";
-        if (String(buttonId).startsWith("poll_")) {
-          await handlePollButtonReply({ from, buttonId, senderName: paired.name, reply });
+
+        const message = update.message || {};
+        let text = message.text || "";
+        let caption = message.caption || "";
+        let mediaId = null;
+        if (Array.isArray(message.photo) && message.photo.length) {
+          const best = message.photo[message.photo.length - 1];
+          mediaId = best?.file_id ? `tgfile:${best.file_id}` : null;
+        }
+
+        if (isGroup) {
+          const botName = await telegram.botUsername();
+          if (!telegram.isGroupAddressed(message, botName)) return res.status(200).send("ok");
+          text = telegram.stripTelegramAddressing(text, botName);
+          caption = telegram.stripTelegramAddressing(caption, botName);
+          if (!paired) {
+            await reply("Bitte zuerst privat mit /start und dem WG-Code verbinden. Danach kannst du mich hier ansprechen.");
+            return res.status(200).send("ok");
+          }
+        } else {
+          const pairedNow = await handleTelegramPairing({ db, userId, chatId, text, senderName, username });
+          if (!pairedNow) return res.status(200).send("ok");
+        }
+
+        const resident = paired || (await telegram.getPairedUser(db, userId));
+        if (!resident) return res.status(200).send("ok");
+
+        if (/^\/(hilfe|help)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Hilfe";
+        if (/^\/status(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "garten status";
+        if (!isGroup && /^\/start(?:@\w+)?$/i.test(String(message.text || "").trim())) {
+          await reply(`Hoi ${resident.name}, Gustav ist bereit. Schreib Hilfe für die Befehle.`);
           return res.status(200).send("ok");
         }
-        if (String(buttonId).startsWith("remind_")) {
-          await handleRemindButtonReply({ from, buttonId, reply });
+        if (isGroup && /^\/start(?:@\w+)?$/i.test(String(message.text || "").trim())) {
+          await reply(`Hoi ${resident.name}. In der Gruppe: @Gustav Hilfe, oder /hilfe.`);
           return res.status(200).send("ok");
         }
+
+        await debugLog("telegram_message", {
+          from,
+          chatId,
+          isGroup,
+          senderName: resident.name,
+          text: String(text || "").slice(0, 200),
+          hasMedia: !!mediaId,
+        });
+
+        await runGustavConversation({
+          from,
+          senderName: resident.name,
+          text,
+          caption,
+          mediaId,
+          replyPhoneId: null,
+          reply,
+        });
         return res.status(200).send("ok");
-      }
-
-      const message = update.message || {};
-      let text = message.text || "";
-      let caption = message.caption || "";
-      let mediaId = null;
-      if (Array.isArray(message.photo) && message.photo.length) {
-        const best = message.photo[message.photo.length - 1];
-        mediaId = best?.file_id ? `tgfile:${best.file_id}` : null;
-      }
-
-      if (/^\/(hilfe|help)(?:@\w+)?$/i.test(text.trim())) text = "Hilfe";
-      if (/^\/status(?:@\w+)?$/i.test(text.trim())) text = "garten status";
-
-      const paired = await handleTelegramPairing({ db, userId, chatId, text, senderName, username });
-      if (!paired) return res.status(200).send("ok");
-      if (/^\/start(?:@\w+)?$/i.test(text.trim())) {
-        await reply(`Hoi ${paired.name}, Gustav ist bereit. Schreib Hilfe für die Befehle.`);
-        return res.status(200).send("ok");
-      }
-
-      await debugLog("telegram_message", {
-        from,
-        senderName: paired.name,
-        text: String(text || "").slice(0, 200),
-        hasMedia: !!mediaId,
       });
-
-      await runGustavConversation({
-        from,
-        senderName: paired.name,
-        text,
-        caption,
-        mediaId,
-        replyPhoneId: null,
-        reply,
-      });
-      return res.status(200).send("ok");
     } catch (e) {
       logger.error("telegramWebhook", e);
       return res.status(200).send("ok");

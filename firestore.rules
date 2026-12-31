@@ -82,8 +82,8 @@ service cloud.firestore {
     match /zimmerfotos/{id}     { allow read: if true; allow write: if fieldsOk(20) && mediaOk(request.resource.data.get('src', '')); }
 
     match /config/{id} {
-      allow read: if id != 'auth' && id != 'memberPasswords' && id != 'telegramUsers' && id != 'telegramPairing';
-      allow write: if fieldsOk(60) && id != 'auth' && id != 'memberPasswords' && id != 'telegramUsers' && id != 'telegramPairing';
+      allow read: if id != 'auth' && id != 'memberPasswords' && id != 'telegramUsers' && id != 'telegramPairing' && id != 'telegramGroups';
+      allow write: if fieldsOk(60) && id != 'auth' && id != 'memberPasswords' && id != 'telegramUsers' && id != 'telegramPairing' && id != 'telegramGroups';
     }
 
     match /guestAuth/{document=**}           { allow read, write: if false; }

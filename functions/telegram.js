@@ -8,6 +8,7 @@ const { FieldValue } = require("firebase-admin/firestore");
 
 const USERS_DOC = "telegramUsers";
 const PAIR_DOC = "telegramPairing";
+const GROUPS_DOC = "telegramGroups";
 const RATE_COL = "telegramRate";
 const MAX_TEXT = 4000;
 const RATE_WINDOW_MS = 60 * 1000;
@@ -253,6 +254,85 @@ async function clearPairState(db, userId) {
   );
 }
 
+async function loadGroups(db) {
+  try {
+    const snap = await db.collection("config").doc(GROUPS_DOC).get();
+    return snap.exists ? snap.data() || {} : {};
+  } catch {
+    return {};
+  }
+}
+
+async function listGroups(db) {
+  const groups = await loadGroups(db);
+  return Object.entries(groups)
+    .filter(([id, row]) => id !== "updatedAt" && row && row.active !== false)
+    .map(([id]) => String(id));
+}
+
+async function isAllowedGroup(db, chatId) {
+  const groups = await loadGroups(db);
+  const row = groups[String(chatId)];
+  return Boolean(row && row.active !== false);
+}
+
+async function saveGroup(db, chatId, data) {
+  await db.collection("config").doc(GROUPS_DOC).set(
+    {
+      [String(chatId)]: {
+        ...data,
+        active: true,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+async function removeGroup(db, chatId) {
+  await db.collection("config").doc(GROUPS_DOC).set(
+    {
+      [String(chatId)]: { active: false, removedAt: FieldValue.serverTimestamp() },
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+async function leaveChat(chatId) {
+  return telegramApi("leaveChat", { chat_id: chatId });
+}
+
+function stripTelegramAddressing(text, botUsername) {
+  let s = String(text || "").trim();
+  if (botUsername) {
+    const re = new RegExp(`@${botUsername}\\b`, "ig");
+    s = s.replace(re, " ").replace(/\s{2,}/g, " ").trim();
+  }
+  s = s.replace(/^\/(\w+)(?:@\w+)?\s*/i, (_, cmd) => {
+    const c = String(cmd || "").toLowerCase();
+    if (c === "hilfe" || c === "help") return "Hilfe ";
+    if (c === "status") return "garten status ";
+    if (c === "start") return "";
+    return `${cmd} `;
+  }).trim();
+  return s;
+}
+
+function isGroupAddressed(message, botUsername) {
+  const text = String(message?.text || message?.caption || "");
+  if (/^\/\w+/.test(text.trim())) return true;
+  if (message?.reply_to_message?.from?.is_bot) return true;
+  const entities = [...(message?.entities || []), ...(message?.caption_entities || [])];
+  if (entities.some((e) => e && (e.type === "mention" || e.type === "text_mention" || e.type === "bot_command"))) {
+    return true;
+  }
+  if (botUsername && new RegExp(`@${botUsername}\\b`, "i").test(text)) return true;
+  if (/^(gustav|@gustav|bot|@bot)\b/i.test(text.trim())) return true;
+  return false;
+}
+
 async function checkRateLimit(db, userId) {
   const ref = db.collection(RATE_COL).doc(String(userId));
   const now = Date.now();
@@ -277,7 +357,7 @@ async function setWebhook(url) {
   return telegramApi("setWebhook", {
     url,
     secret_token: webhookSecret(),
-    allowed_updates: ["message", "callback_query"],
+    allowed_updates: ["message", "callback_query", "my_chat_member"],
     drop_pending_updates: true,
     max_connections: 20,
   });
@@ -289,8 +369,22 @@ async function answerCallback(callbackId) {
   return r.ok;
 }
 
+let cachedUsername = "";
+let cachedUsernameAt = 0;
+
 async function getMe() {
   return telegramApi("getMe", {});
+}
+
+async function botUsername() {
+  if (cachedUsername && Date.now() - cachedUsernameAt < 10 * 60 * 1000) return cachedUsername;
+  const me = await getMe();
+  const name = me?.data?.result?.username || "";
+  if (name) {
+    cachedUsername = name;
+    cachedUsernameAt = Date.now();
+  }
+  return name;
 }
 
 async function setMyCommands() {
@@ -327,7 +421,15 @@ module.exports = {
   inviteCode,
   setWebhook,
   getMe,
+  botUsername,
   setMyCommands,
   answerCallback,
   timingSafeEqualStr,
+  listGroups,
+  isAllowedGroup,
+  saveGroup,
+  removeGroup,
+  leaveChat,
+  stripTelegramAddressing,
+  isGroupAddressed,
 };
