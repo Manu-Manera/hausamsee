@@ -3,9 +3,10 @@ const shortcuts = require("./chatShortcuts");
 const rem = require("./recurringReminders");
 
 assert.strictEqual(shortcuts.parse("1").kind, "toggle-light");
-assert.strictEqual(shortcuts.parse("2").command, "giesse beet");
-assert.strictEqual(shortcuts.parse("3.").command, "giesse salat");
-assert.strictEqual(shortcuts.parse("4)").command, "giesse tomaten");
+assert.strictEqual(shortcuts.parse("2").kind, "toggle-zone");
+assert.strictEqual(shortcuts.parse("2").zoneId, "wh2-wintergarten");
+assert.strictEqual(shortcuts.parse("3.").zoneId, "wh1-salat");
+assert.strictEqual(shortcuts.parse("4)").zoneId, "wh1-rechts");
 assert.strictEqual(shortcuts.parse("5").command, "bewässerung stopp");
 assert.strictEqual(shortcuts.parse("Kurzbefehle").kind, "help");
 assert.strictEqual(shortcuts.parse("12"), null);

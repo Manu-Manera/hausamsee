@@ -100,9 +100,9 @@ Beispiele:
 - Garten status / Bewässerung zonen -> Status bzw. Zonenliste
 - Stop watering/Bewässerung stopp/Garten aus -> Stoppt alle Zonen + Pumpe
 - Chat-Kurzbefehl 1 -> Lichterkette umschalten (an wenn aus, aus wenn an)
-- Chat-Kurzbefehl 2 -> *giesse beet*
-- Chat-Kurzbefehl 3 -> *giesse salat*
-- Chat-Kurzbefehl 4 -> *giesse tomaten*
+- Chat-Kurzbefehl 2 -> Beete umschalten (an wenn aus, aus wenn an)
+- Chat-Kurzbefehl 3 -> Salat umschalten (an wenn aus, aus wenn an)
+- Chat-Kurzbefehl 4 -> Tomaten umschalten (an wenn aus, aus wenn an)
 - Chat-Kurzbefehl 5 -> *bewässerung stopp*
 - Dauererinnerung: einmal die Woche / taeglich / jeden Montag -> Erinnerungstext unveraendert lassen
 - Erinnerung loeschen: *Erinnerung für … entfernen*

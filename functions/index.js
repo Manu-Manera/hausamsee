@@ -3825,6 +3825,53 @@ async function toggleLichterkette(reply) {
   }
 }
 
+async function toggleGartenZone(reply, zoneId, from, zoneHint) {
+  if (!plugs.isConfigured()) {
+    await reply("⚠️ Smart Plugs nicht konfiguriert (TUYA_ACCESS_ID / TUYA_ACCESS_SECRET / TUYA_UID in functions/.env).");
+    return;
+  }
+  try {
+    const planData = await loadGartenPlanData();
+    const zone = resolveGartenZoneFromPlan(planData, zoneId);
+    const status = await isGartenValveOn(zone);
+    if (!status.found) {
+      await reply(`😕 ${zone.label} wurde nicht gefunden.`);
+      return;
+    }
+    if (!status.online) {
+      await reply(`😕 ${zone.label} ist offline. Router an? Gerät im WLAN?`);
+      return;
+    }
+    if (status.on == null) {
+      await reply(`😕 Status von ${zone.label} konnte nicht gelesen werden.`);
+      return;
+    }
+    if (status.on) {
+      const result = await stopGartenSequenz(from);
+      await reply(result.message);
+      return;
+    }
+    try {
+      const rain = await gartenRainAroundNow();
+      if (rain.rainy) {
+        await reply(
+          `🌧️ *Regen-Warnung* (±6h)\n\n` +
+          `Für *${zone.label}* wird Regen gemeldet oder erwartet.\n\n` +
+          `Zum Trotzdem-Starten: *trotzdem giesse ${zoneHint || "beet"}*`
+        );
+        return;
+      }
+    } catch (e) {
+      logger.warn("toggleGartenZone rain", e?.message || e);
+    }
+    const cfg = await gartenSequenzConfigForZone(zone.id, { waterLogSource: "whatsapp" });
+    const result = await startGartenSequenz(PUMP_DEFAULT_MINUTES, from, cfg);
+    await reply(result.message);
+  } catch (e) {
+    await reply(`😕 Bewässerung: ${e.message || e}`);
+  }
+}
+
 async function addHausbild(featureId, src) {
   await db.collection("hausbilder").doc(featureId).set({
     src, updatedAt: FieldValue.serverTimestamp(),
@@ -3904,7 +3951,7 @@ const HELP_TEXT =
   `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n` +
   `🔁 "Erinnere mich einmal die Woche an: Müll" · "täglich um 8 Medikamente"\n` +
   `🗑️ "Erinnerung für Müll entfernen" · "Meine Erinnerungen"\n\n` +
-  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete · 3 Salat · 4 Tomaten · 5 alles stoppen\n\n` +
+  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen\n\n` +
   `*Zimmer-Bewerber*\n` +
   `➕ "Bewerber: Lisa, 25 | Studentin, super sympatisch | +41 79 123 45 67"\n` +
   `📸 Foto + Caption "Foto Bewerber Lisa" — Foto anhängen\n` +
@@ -3958,7 +4005,7 @@ const HELP_TEXT_EN =
   `🔔 "Remind me 30.4. at 8am: Pay bill"\n` +
   `🔁 "Remind me every week: trash" · "daily at 8 medication"\n` +
   `🗑️ "Delete reminder trash" · "My reminders"\n\n` +
-  `🔢 *Shortcuts:* 1 lights toggle · 2 beds · 3 lettuce · 4 tomatoes · 5 stop all\n\n` +
+  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all\n\n` +
   `*Room applicants*\n` +
   `➕ "Applicant: Lisa, 25 | Student, very friendly | +41 79 123 45 67"\n` +
   `📋 "Applicants"\n` +
@@ -4007,7 +4054,7 @@ const HELP_TEXT_FR =
   `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n` +
   `🔁 "Rappelle-moi chaque semaine: poubelle" · "chaque jour à 8h médicaments"\n` +
   `🗑️ "Rappel poubelle supprimer" · "Mes rappels"\n\n` +
-  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes · 3 salade · 4 tomates · 5 tout arrêter\n\n` +
+  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter\n\n` +
   `*Candidats chambre*\n` +
   `➕ "Candidat: Lisa, 25 | Étudiante, très sympa | +41 79 123 45 67"\n` +
   `📋 "Candidats"\n` +
@@ -4084,6 +4131,10 @@ async function dispatch(ctx) {
   }
   if (shortcut?.kind === "toggle-light") {
     await toggleLichterkette(reply);
+    return true;
+  }
+  if (shortcut?.kind === "toggle-zone") {
+    await toggleGartenZone(reply, shortcut.zoneId, from, shortcut.zoneHint);
     return true;
   }
   if (shortcut?.command) {

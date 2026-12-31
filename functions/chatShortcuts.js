@@ -1,13 +1,13 @@
 /**
  * Zahlen-Kurzbefehle für Gustav im Chat.
- * 1 Lichterkette, 2 Beete, 3 Salat, 4 Tomaten, 5 Stopp.
+ * 1–4 schalten um, 5 stoppt alles.
  */
 
 const SHORTCUTS = {
   1: { kind: "toggle-light", label: "Lichterkette an/aus" },
-  2: { kind: "command", command: "giesse beet", label: "Beete giessen" },
-  3: { kind: "command", command: "giesse salat", label: "Salat giessen" },
-  4: { kind: "command", command: "giesse tomaten", label: "Tomaten giessen" },
+  2: { kind: "toggle-zone", zoneId: "wh2-wintergarten", zoneHint: "beet", label: "Beete an/aus" },
+  3: { kind: "toggle-zone", zoneId: "wh1-salat", zoneHint: "salat", label: "Salat an/aus" },
+  4: { kind: "toggle-zone", zoneId: "wh1-rechts", zoneHint: "tomaten", label: "Tomaten an/aus" },
   5: { kind: "command", command: "bewässerung stopp", label: "Alles stoppen" },
 };
 
@@ -27,11 +27,11 @@ function helpText() {
   return (
     "🔢 *Kurzbefehle*\n\n" +
     "1 · Lichterkette an/aus\n" +
-    "2 · Beete giessen\n" +
-    "3 · Salat giessen\n" +
-    "4 · Tomaten giessen\n" +
+    "2 · Beete an/aus\n" +
+    "3 · Salat an/aus\n" +
+    "4 · Tomaten an/aus\n" +
     "5 · Alles stoppen (Pumpe und alle Ventile)\n\n" +
-    "Einfach die Zahl schicken. 1 schaltet um: an wenn aus, aus wenn an."
+    "Einfach die Zahl schicken. 1–4 schalten um: an wenn aus, aus wenn an."
   );
 }
 

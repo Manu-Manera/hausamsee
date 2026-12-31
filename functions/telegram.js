@@ -394,7 +394,7 @@ async function setMyCommands() {
       { command: "start", description: "Gustav starten / verbinden" },
       { command: "hilfe", description: "Befehlsliste" },
       { command: "status", description: "Garten- und Lichtstatus" },
-      { command: "kurzbefehle", description: "1 Licht, 2 Beete, 5 Stopp" },
+      { command: "kurzbefehle", description: "1–4 an/aus, 5 Stopp" },
     ],
   });
 }
