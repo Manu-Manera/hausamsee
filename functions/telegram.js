@@ -313,6 +313,7 @@ function stripTelegramAddressing(text, botUsername) {
   s = s.replace(/^\/(\w+)(?:@\w+)?\s*/i, (_, cmd) => {
     const c = String(cmd || "").toLowerCase();
     if (c === "hilfe" || c === "help") return "Hilfe ";
+    if (c === "kurzbefehle" || c === "shortcuts") return "Kurzbefehle ";
     if (c === "status") return "garten status ";
     if (c === "start") return "";
     return `${cmd} `;
@@ -393,6 +394,7 @@ async function setMyCommands() {
       { command: "start", description: "Gustav starten / verbinden" },
       { command: "hilfe", description: "Befehlsliste" },
       { command: "status", description: "Garten- und Lichtstatus" },
+      { command: "kurzbefehle", description: "1 Licht, 2 Beete, 5 Stopp" },
     ],
   });
 }

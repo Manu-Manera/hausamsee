@@ -99,6 +99,13 @@ Beispiele:
 - Water garden/Giesse die Blumen/giesse beet -> *giesse beet* (nur Ventil WH2). Salatbeete: *giesse salat* / *giesse schlauch* (WH1 links). Tomaten: *giesse tomaten* (Ventil+Pumpe)
 - Garten status / Bewässerung zonen -> Status bzw. Zonenliste
 - Stop watering/Bewässerung stopp/Garten aus -> Stoppt alle Zonen + Pumpe
+- Chat-Kurzbefehl 1 -> Lichterkette umschalten (an wenn aus, aus wenn an)
+- Chat-Kurzbefehl 2 -> *giesse beet*
+- Chat-Kurzbefehl 3 -> *giesse salat*
+- Chat-Kurzbefehl 4 -> *giesse tomaten*
+- Chat-Kurzbefehl 5 -> *bewässerung stopp*
+- Dauererinnerung: einmal die Woche / taeglich / jeden Montag -> Erinnerungstext unveraendert lassen
+- Erinnerung loeschen: *Erinnerung für … entfernen*
 - Who's cleaning?/Qui nettoie?/Wer putzt? -> *Wer putzt?*
 - Wann muss ich was machen / meine Aufgaben / was steht bei mir an / next task -> *Meine Aufgaben?*
 - Wer muss was / Aufgaben Übersicht / was steht an (WG) -> *Aufgaben?*

@@ -301,7 +301,9 @@ async function loadErinnerungTasks(db, from, resident, scope) {
       who: "",
       dueDate: when,
       urgency: when <= now ? 0 : 2,
-      line: `🔔 *${d.text}*\n   _${fmtDateTime(when)}_`,
+      line: d.repeat
+        ? `🔔 *${d.text}*\n   _${fmtDateTime(when)} · wiederholt_`
+        : `🔔 *${d.text}*\n   _${fmtDateTime(when)}_`,
     });
   });
   return tasks;

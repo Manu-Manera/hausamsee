@@ -49,6 +49,8 @@ const blueriiot = require("./blueriiot");
 const { sendBewaesserungAnnounce } = require("./bewaesserungAnnounce");
 const festorga = require("./festorga");
 const telegram = require("./telegram");
+const chatShortcuts = require("./chatShortcuts");
+const recurringReminders = require("./recurringReminders");
 const { createAuthApi } = require("./auth");
 
 initializeApp();
@@ -3763,6 +3765,66 @@ async function addErinnerung(entry, owner) {
   return ref.id;
 }
 
+async function reminderOwnersFor(from, senderName) {
+  const owners = [from];
+  try {
+    const resident = await resolveResidentFromWhatsApp(from, senderName);
+    if (resident) {
+      const phone = await getBewohnerPhone(resident);
+      if (phone) owners.push(phone);
+      const tgId = await telegram.chatIdForResident(db, resident);
+      if (tgId) owners.push(telegram.addressFromChatId(tgId));
+    }
+  } catch (e) {
+    logger.warn("reminderOwnersFor", e?.message || e);
+  }
+  return owners;
+}
+
+async function loadOpenRemindersFor(from, senderName) {
+  const owners = await reminderOwnersFor(from, senderName);
+  const snap = await db.collection("erinnerungen").where("sent", "==", false).get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .filter((d) => recurringReminders.ownerMatches(d.owner, owners));
+}
+
+function formatReminderLine(d) {
+  const when = d.date ? fmtDateTime(d.date) : "?";
+  if (d.repeat) {
+    return `🔔 *${d.text}*\n   _${recurringReminders.describeRepeat(d)} · nächste ${when}_`;
+  }
+  return `🔔 *${d.text}*\n   _${when}_`;
+}
+
+async function toggleLichterkette(reply) {
+  if (!plugs.isConfigured()) {
+    await reply("⚠️ Smart Plugs nicht konfiguriert (TUYA_ACCESS_ID / TUYA_ACCESS_SECRET / TUYA_UID in functions/.env).");
+    return;
+  }
+  const device = "Lichterkette";
+  try {
+    const status = await plugs.isDeviceOn(device);
+    if (!status.found) {
+      await reply("😕 Lichterkette wurde nicht gefunden.");
+      return;
+    }
+    if (!status.online) {
+      await reply("😕 Lichterkette reagiert nicht. Vermutlich nicht eingesteckt oder Strom aus. Prüfe die Steckdose oder den Schalter in Corinas Zimmer.");
+      return;
+    }
+    if (status.on == null) {
+      await reply("😕 Status der Lichterkette konnte nicht gelesen werden.");
+      return;
+    }
+    const newState = !status.on;
+    await plugs.setPower(device, newState);
+    await reply(newState ? "💡 Lichterkette ist jetzt *an*." : "💡 Lichterkette ist jetzt *aus*.");
+  } catch (e) {
+    await reply(`😕 Lichterkette: ${e.message || e}`);
+  }
+}
+
 async function addHausbild(featureId, src) {
   await db.collection("hausbilder").doc(featureId).set({
     src, updatedAt: FieldValue.serverTimestamp(),
@@ -3839,7 +3901,10 @@ const HELP_TEXT =
   `*Gästebuch*\n` +
   `📝 "Gästebuch: Hatte ne mega Zeit bei euch"\n\n` +
   `*Erinnerungen*\n` +
-  `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n\n` +
+  `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n` +
+  `🔁 "Erinnere mich einmal die Woche an: Müll" · "täglich um 8 Medikamente"\n` +
+  `🗑️ "Erinnerung für Müll entfernen" · "Meine Erinnerungen"\n\n` +
+  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete · 3 Salat · 4 Tomaten · 5 alles stoppen\n\n` +
   `*Zimmer-Bewerber*\n` +
   `➕ "Bewerber: Lisa, 25 | Studentin, super sympatisch | +41 79 123 45 67"\n` +
   `📸 Foto + Caption "Foto Bewerber Lisa" — Foto anhängen\n` +
@@ -3890,7 +3955,10 @@ const HELP_TEXT_EN =
   `*Guestbook*\n` +
   `📝 "Guestbook: Had an amazing time!"\n\n` +
   `*Reminders*\n` +
-  `🔔 "Remind me 30.4. at 8am: Pay bill"\n\n` +
+  `🔔 "Remind me 30.4. at 8am: Pay bill"\n` +
+  `🔁 "Remind me every week: trash" · "daily at 8 medication"\n` +
+  `🗑️ "Delete reminder trash" · "My reminders"\n\n` +
+  `🔢 *Shortcuts:* 1 lights toggle · 2 beds · 3 lettuce · 4 tomatoes · 5 stop all\n\n` +
   `*Room applicants*\n` +
   `➕ "Applicant: Lisa, 25 | Student, very friendly | +41 79 123 45 67"\n` +
   `📋 "Applicants"\n` +
@@ -3936,7 +4004,10 @@ const HELP_TEXT_FR =
   `*Livre d'or*\n` +
   `📝 "Livre d'or: J'ai passé un moment incroyable!"\n\n` +
   `*Rappels*\n` +
-  `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n\n` +
+  `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n` +
+  `🔁 "Rappelle-moi chaque semaine: poubelle" · "chaque jour à 8h médicaments"\n` +
+  `🗑️ "Rappel poubelle supprimer" · "Mes rappels"\n\n` +
+  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes · 3 salade · 4 tomates · 5 tout arrêter\n\n` +
   `*Candidats chambre*\n` +
   `➕ "Candidat: Lisa, 25 | Étudiante, très sympa | +41 79 123 45 67"\n` +
   `📋 "Candidats"\n` +
@@ -3994,7 +4065,7 @@ function getHelpText(lang) {
  */
 async function dispatch(ctx) {
   const { from, text, mediaId, caption, senderName, phoneId: replyPhoneId } = ctx;
-  const rawInput = text || caption || "";
+  let rawInput = text || caption || "";
   const reply = (t) => sendWhatsApp(from, t, replyPhoneId);
 
   // Bild mit oder ohne Caption?
@@ -4004,6 +4075,19 @@ async function dispatch(ctx) {
 
   if (!rawInput) {
     return false;
+  }
+
+  const shortcut = chatShortcuts.parse(rawInput);
+  if (shortcut?.kind === "help") {
+    await reply(chatShortcuts.helpText());
+    return true;
+  }
+  if (shortcut?.kind === "toggle-light") {
+    await toggleLichterkette(reply);
+    return true;
+  }
+  if (shortcut?.command) {
+    rawInput = shortcut.command;
   }
 
   // 0) Hilfe-Befehl → wird vom LLM behandelt (erkennt Sprache automatisch)
@@ -4578,6 +4662,54 @@ async function dispatch(ctx) {
   }
 
   // 13) Erinnerung
+  if (recurringReminders.isListCommand(rawInput)) {
+    const items = await loadOpenRemindersFor(from, senderName);
+    if (!items.length) {
+      await reply("🔔 Du hast gerade keine offenen Erinnerungen.");
+      return true;
+    }
+    await reply(`🔔 *Deine Erinnerungen*\n\n${items.map(formatReminderLine).join("\n")}`);
+    return true;
+  }
+
+  const delReminder = recurringReminders.parseDelete(rawInput);
+  if (delReminder) {
+    const items = await loadOpenRemindersFor(from, senderName);
+    const chosen = delReminder.all
+      ? items
+      : items.filter((d) => recurringReminders.textMatches(d.text, delReminder.query));
+    if (!chosen.length) {
+      await reply(
+        delReminder.all
+          ? "🔔 Es gibt nichts zu löschen."
+          : `🔔 Keine Erinnerung zu «${delReminder.query}» gefunden. Schreib *Meine Erinnerungen*.`
+      );
+      return true;
+    }
+    if (!delReminder.all && chosen.length > 1) {
+      await reply(
+        `🔔 Mehrere Treffer – bitte genauer:\n\n${chosen.map(formatReminderLine).join("\n")}`
+      );
+      return true;
+    }
+    await Promise.all(chosen.map((d) => db.collection("erinnerungen").doc(d.id).delete()));
+    await reply(
+      chosen.length === 1
+        ? `🗑️ Erinnerung gelöscht: *${chosen[0].text}*`
+        : `🗑️ ${chosen.length} Erinnerungen gelöscht.`
+    );
+    return true;
+  }
+
+  const rec = recurringReminders.parseCreate(rawInput);
+  if (rec) {
+    await addErinnerung(rec, from);
+    await reply(
+      `🔁 Dauererinnerung gesetzt: *${rec.text}*\n${recurringReminders.describeRepeat(rec)}\nNächste: ${fmtDateTime(rec.date)}\n\nLöschen z. B. mit *Erinnerung für ${rec.text} entfernen*`
+    );
+    return true;
+  }
+
   const er = parseErinnerungMessage(rawInput);
   if (er) {
     await addErinnerung(er, from);
@@ -5495,8 +5627,10 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
     return;
   }
 
-  const useLlm = !mediaId && llmRouter.isLlmEnabled();
-  const rulesFirst = llmRouter.isLlmRulesFirst();
+  const directHouse =
+    !mediaId && (chatShortcuts.looksLike(effectiveText) || recurringReminders.looksLike(effectiveText));
+  const useLlm = !mediaId && llmRouter.isLlmEnabled() && !directHouse;
+  const rulesFirst = llmRouter.isLlmRulesFirst() || directHouse;
   const history = useLlm ? await chatHistory.loadChatHistory(from) : [];
   let plan = { command: null, antwort: null };
   let handled = false;
@@ -5631,7 +5765,7 @@ async function handleTelegramPairing({ db, userId, chatId, text, senderName, use
     await telegram.clearPairState(db, userId);
     await telegram.sendText(
       chatId,
-      `Verbunden als ${resident}. Schreib Hilfe für die Befehle – z. B. Wetter, giesse salat, Lichterkette, Wer putzt?`
+      `Verbunden als ${resident}. Schreib Hilfe für die Befehle – z. B. 1 Lichterkette, 2 Beete, Wetter, Wer putzt?`
     );
     return { name: resident };
   }
@@ -5781,6 +5915,7 @@ exports.telegramWebhook = onRequest(
         if (!resident) return res.status(200).send("ok");
 
         if (/^\/(hilfe|help)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Hilfe";
+        if (/^\/(kurzbefehle|shortcuts)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Kurzbefehle";
         if (/^\/status(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "garten status";
         if (!isGroup && /^\/start(?:@\w+)?$/i.test(String(message.text || "").trim())) {
           await reply(`Hoi ${resident.name}, Gustav ist bereit. Schreib Hilfe für die Befehle.`);
@@ -6374,6 +6509,15 @@ exports.checkReminders = onSchedule(
         const ok = await sendWhatsApp(target, `🔔 *Erinnerung:*\n${d.text}`);
         if (!ok) {
           logger.warn(`Erinnerung nicht zugestellt an ${target}`, { id: doc.id });
+          return;
+        }
+        if (d.repeat) {
+          const next = recurringReminders.advanceAfterSend(d, new Date());
+          await db.collection("erinnerungen").doc(doc.id).update({
+            date: next.toISOString(),
+            sent: false,
+            lastSentAt: FieldValue.serverTimestamp(),
+          });
           return;
         }
         await db.collection("erinnerungen").doc(doc.id).update({
