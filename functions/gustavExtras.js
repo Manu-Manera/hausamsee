@@ -151,7 +151,9 @@ function parsePollDeadline(whenLabel, extraPart) {
 async function createRemindButtonToken(db, { from, text, dateIso, resident }) {
   const token = crypto.randomBytes(10).toString("hex");
   await db.collection("gustavRemindPending").doc(token).set({
-    from: String(from || "").replace(/\D/g, ""),
+    from: String(from || "").startsWith("tg:")
+      ? String(from)
+      : String(from || "").replace(/\D/g, ""),
     text: String(text || "").slice(0, 500),
     date: dateIso,
     resident: resident || "",

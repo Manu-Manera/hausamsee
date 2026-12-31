@@ -47,7 +47,7 @@ Details: [docs/ORDNERSTRUKTUR.md](docs/ORDNERSTRUKTUR.md) · Handy: [docs/CURSOR
 | Thema | Dateien |
 |--------|---------|
 | Website UI | `index.html`, `styles.css`, `app.js` |
-| Gustav / WhatsApp | `functions/index.js`, `functions/llmRouter.js`, `functions/festorga.js` |
+| Gustav / WhatsApp / Telegram | `functions/index.js`, `functions/telegram.js`, `functions/llmRouter.js`, `functions/festorga.js` |
 | Bewässerung / Gartenplan | `functions/index.js` (`runGartenPlanTick`, `checkBewaesserung`, `checkGartenRegenVorhersage`) |
 | Festorga | `functions/festorga.js` + Intern-Tab in `index.html` / `app.js` |
 | Firestore-Regeln | `firestore.rules` |

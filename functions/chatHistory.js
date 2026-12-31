@@ -15,7 +15,12 @@ function isChatHistoryEnabled() {
 }
 
 function phoneDocId(from) {
-  const key = String(from || "").replace(/\D/g, "");
+  const raw = String(from || "");
+  if (raw.startsWith("tg:")) {
+    const id = raw.slice(3).replace(/\D/g, "");
+    return id ? `tg_${id}` : "unknown";
+  }
+  const key = raw.replace(/\D/g, "");
   return key || "unknown";
 }
 

@@ -234,27 +234,62 @@
 
     <div id="panel-android" class="panel">
       <div class="steps">
-        <h3>Android – HTTP Shortcuts App</h3>
+        <h3>Android – einmal einrichten</h3>
         <ol>
-          <li>App <a href="https://play.google.com/store/apps/details?id=ch.rmy.android.http_shortcuts" target="_blank" rel="noopener">HTTP Shortcuts</a> installieren (kostenlos)</li>
-          <li>Menü → <strong>Import / Export</strong> → <strong>Import from cURL</strong></li>
-          <li>cURL-Datei von unten öffnen/kopieren → Shortcut speichern</li>
-          <li>Widget auf Startbildschirm legen</li>
+          <li>Öffne diese Seite in <strong>Chrome</strong> auf dem Android-Handy, nicht in WhatsApp oder Telegram.</li>
+          <li>Installiere die kostenlose App <a href="https://play.google.com/store/apps/details?id=ch.rmy.android.http_shortcuts" target="_blank" rel="noopener">HTTP Shortcuts</a> aus dem Play Store.</li>
+          <li>Lade unten die gewünschte <strong>cURL-Datei</strong> oder das ZIP mit allen Befehlen.</li>
+          <li>Öffne die Datei in der App <strong>Dateien</strong> und merke dir den Text. Er beginnt mit <code>curl</code>.</li>
         </ol>
       </div>
 
       <div class="steps">
-        <h3>Google Assistant Routine (optional)</h3>
+        <h3>Befehl in HTTP Shortcuts importieren</h3>
         <ol>
-          <li>Google Home App → <strong>Routinen</strong></li>
-          <li>Neue Routine mit Sprachbefehl <code>Salat gießen</code></li>
-          <li>Aktion: URL öffnen oder HTTP Shortcut starten</li>
-          <li>Dann: „<strong>Hey Google, Salat gießen</strong>"</li>
+          <li>App <strong>HTTP Shortcuts</strong> öffnen.</li>
+          <li>Oben rechts auf die <strong>drei Punkte</strong> tippen.</li>
+          <li><strong>Import / Export</strong> → <strong>Import from cURL</strong> wählen.</li>
+          <li>Den kopierten cURL-Text einfügen oder die Datei öffnen.</li>
+          <li>Namen prüfen, z. B. <code>Salat gießen</code>, dann <strong>Save / Speichern</strong>.</li>
+          <li>Einmal auf den Shortcut tippen. Die Antwort sollte z. B. «Salatbeete gestartet …» oder «… gestoppt» sein.</li>
+        </ol>
+      </div>
+
+      <div class="steps">
+        <h3>Auf den Startbildschirm legen</h3>
+        <ol>
+          <li>In HTTP Shortcuts den Befehl <strong>gedrückt halten</strong>.</li>
+          <li><strong>Place on home screen</strong> / <strong>Auf Startbildschirm</strong> wählen.</li>
+          <li>Danach reicht ein Tipp auf das Symbol – ohne die App jedes Mal zu öffnen.</li>
+        </ol>
+      </div>
+
+      <div class="steps">
+        <h3>Per Sprache: „Hey Google, Salat gießen“</h3>
+        <ol>
+          <li>App <strong>Google Home</strong> oder <strong>Google</strong> öffnen → <strong>Routinen</strong>.</li>
+          <li>Neue Routine → Wenn ich sage: <code>Salat gießen</code>.</li>
+          <li>Aktion hinzufügen: App öffnen → <strong>HTTP Shortcuts</strong>, oder den Shortcut-Namen suchen.</li>
+          <li>Falls Google den Shortcut nicht findet: den Befehl zuerst als Startbildschirm-Symbol anlegen und die Routine dieses Symbol bzw. die App starten lassen. Danach den Shortcut in HTTP Shortcuts antippen, falls die Routine nur die App öffnet.</li>
+          <li>Test: „<strong>Hey Google, Salat gießen</strong>“.</li>
+        </ol>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--text-soft)">Das Aktivierungswort bleibt <strong>Hey Google</strong>. Danach sagst du den Befehlsnamen, z. B. <code>Salat gießen</code> oder <code>Lichterkette</code>.</p>
+      </div>
+
+      <div class="steps">
+        <h3>Wenn etwas hakt</h3>
+        <ol>
+          <li>Seite in Chrome neu laden und die cURL-Datei nochmals herunterladen.</li>
+          <li>In HTTP Shortcuts prüfen, ob die URL mit <code>https://siriwebhook-…</code> beginnt.</li>
+          <li>Handy braucht Internet. WLAN vom Haus ist nicht nötig.</li>
+          <li>Antwort «Zugriff verweigert»: alte Datei, bitte die aktuelle von dieser Seite nehmen.</li>
+          <li>Antwort «offline»: Stecker, Strom oder WLAN des Gartengeräts prüfen.</li>
         </ol>
       </div>
 
       <div class="bulk">
         <h3>Alle Befehle als ZIP</h3>
+        <p style="margin:0 0 10px;font-size:0.9rem;color:var(--text-muted)">Enthält Beet, Salat, Tomaten, Stoppen und Lichterkette. ZIP in Dateien entpacken, dann jede <code>.curl</code>-Datei wie oben importieren.</p>
         <a class="btn btn-android" href="shortcuts/android/haus-am-see-android.zip" download>📦 Alle cURL-Dateien herunterladen</a>
       </div>
 
@@ -331,12 +366,16 @@
       document.getElementById("panel-ios").className = "panel active";
       document.getElementById("panel-android").className = "panel";
     });
-    document.getElementById("tab-android").addEventListener("click", () => {
+    function showAndroid() {
       document.getElementById("tab-android").className = "tab active-android";
       document.getElementById("tab-ios").className = "tab";
       document.getElementById("panel-android").className = "panel active";
       document.getElementById("panel-ios").className = "panel";
-    });
+    }
+    document.getElementById("tab-android").addEventListener("click", showAndroid);
+    if (location.hash === "#android" || /Android/i.test(navigator.userAgent)) {
+      showAndroid();
+    }
 
     fetch("voice-catalog.json")
       .then((r) => r.json())

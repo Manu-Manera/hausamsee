@@ -6,7 +6,8 @@ Node 20, Firebase Projekt `haus-am-see-d91ef` (`europe-west1`).
 
 | Datei | Rolle |
 |--------|--------|
-| `index.js` | WhatsApp-Webhook, Garten/Bewässerung, Scheduler, Festorga-Routing |
+| `index.js` | WhatsApp-Webhook, Telegram-Webhook, Garten/Bewässerung, Scheduler, Festorga-Routing |
+| `telegram.js` | Telegram-Versand, Pairing, Webhook-Secret |
 | `festorga.js` | Fest-Organisation (Templates, Erinnerungen, Budget) |
 | `llmRouter.js` | natürliche Sprache → Gustav-Befehle |
 | `tuya.js` / `meross.js` | Smart Plugs & Ventile |

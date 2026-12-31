@@ -46,6 +46,8 @@ const { saturday10Iso } = require("./calendarIcs");
 const blueriiot = require("./blueriiot");
 const { sendBewaesserungAnnounce } = require("./bewaesserungAnnounce");
 const festorga = require("./festorga");
+const telegram = require("./telegram");
+const { createAuthApi } = require("./auth");
 
 initializeApp();
 const db = getFirestore();
@@ -285,6 +287,8 @@ async function resolveWhatsAppPhoneId(phoneIdOpt) {
 
 /** phoneIdOpt: pro Webhook-Event von value.metadata.phone_number_id (eingehende Nummer). */
 async function sendWhatsAppDetailed(to, text, phoneIdOpt) {
+  const routed = await routeTelegramText(to, text);
+  if (routed) return { ok: true, channel: "telegram" };
   const { token } = cfg();
   const phoneId = await resolveWhatsAppPhoneId(phoneIdOpt);
   if (!token || !phoneId) {
@@ -361,6 +365,8 @@ async function uploadWhatsAppMedia(buffer, mimeType, filename, phoneIdOpt) {
 }
 
 async function sendWhatsAppImage(to, imageBuffer, caption, phoneIdOpt) {
+  const chatId = await telegramChatIdForTarget(to);
+  if (chatId) return telegram.sendPhoto(chatId, imageBuffer, caption);
   const mediaId = await uploadWhatsAppMedia(imageBuffer, "image/png", "wlan-qr.png", phoneIdOpt);
   if (!mediaId) return false;
   const { token } = cfg();
@@ -395,6 +401,11 @@ async function sendWhatsAppImage(to, imageBuffer, caption, phoneIdOpt) {
 /** WhatsApp Interactive Reply Buttons (max. 3, Titel je max. 20 Zeichen). */
 /** WhatsApp CTA-URL-Button (öffnet Link, z. B. Google Calendar). */
 async function sendWhatsAppCtaUrl(to, { body, displayText, url, footer }, phoneIdOpt) {
+  const chatId = await telegramChatIdForTarget(to);
+  if (chatId) {
+    const ok = await telegram.sendCta(chatId, { body, displayText, url, footer });
+    return { ok };
+  }
   const { token } = cfg();
   const phoneId = await resolveWhatsAppPhoneId(phoneIdOpt);
   if (!token || !phoneId || !url) {
@@ -437,6 +448,11 @@ async function sendWhatsAppCtaUrl(to, { body, displayText, url, footer }, phoneI
 }
 
 async function sendWhatsAppInteractiveButtons(to, { body, footer, buttons }, phoneIdOpt) {
+  const chatId = await telegramChatIdForTarget(to);
+  if (chatId) {
+    const ok = await telegram.sendButtons(chatId, { body, footer, buttons });
+    return { ok };
+  }
   const { token } = cfg();
   const phoneId = await resolveWhatsAppPhoneId(phoneIdOpt);
   if (!token || !phoneId) {
@@ -573,6 +589,9 @@ async function notifyGartenRainSkipOncePerDay(ymd, zoneLabels) {
 }
 
 async function downloadMedia(mediaId) {
+  if (String(mediaId || "").startsWith("tgfile:")) {
+    return telegram.downloadFile(String(mediaId).slice(7));
+  }
   const { token } = cfg();
   if (!token || !mediaId) return null;
   try {
@@ -653,10 +672,27 @@ async function saveWhatsAppNumber(name, whatsappNumber) {
   }
 }
 
-/** WhatsApp-Absender einer Bewohner-Person zuordnen (Profilname, dann Telefon aus memberPrefs / Fallback). */
+async function telegramChatIdForTarget(to) {
+  if (!telegram.isConfigured()) return null;
+  if (telegram.isTelegramAddress(to)) return telegram.chatIdFromAddress(to);
+  return telegram.chatIdForWhatsAppTarget(db, to, resolveResidentFromWhatsApp);
+}
+
+async function routeTelegramText(to, text) {
+  const chatId = await telegramChatIdForTarget(to);
+  if (!chatId) return false;
+  return telegram.sendText(chatId, text);
+}
+
+/** Absender einer Bewohner-Person zuordnen (Telegram-Pairing, Profilname, Telefon). */
 async function resolveResidentFromWhatsApp(from, senderName) {
+  if (telegram.isTelegramAddress(from)) {
+    const mapped = await telegram.getResidentForAddress(db, from);
+    if (mapped) return mapped;
+  }
   const byName = resolveResident(senderName, true);
   if (byName) return byName;
+  if (telegram.isTelegramAddress(from)) return null;
   const normFrom = String(from || "").replace(/\D/g, "");
   if (!normFrom) return null;
   try {
@@ -3399,7 +3435,7 @@ async function recordPollResponse(pollId, from, senderName, choice) {
   if (!snap.exists) return null;
   const poll = snap.data();
   const name = (await resolveResidentFromWhatsApp(from, senderName)) || senderName || "Gast";
-  const key = String(from || "").replace(/\D/g, "") || name.toLowerCase();
+  const key = telegram.chatKey(from) || name.toLowerCase();
   await ref.update({
     [`responses.${key}`]: { name, choice, at: new Date().toISOString() },
   });
@@ -3524,7 +3560,7 @@ async function handleRemindButtonReply(ctx) {
     await reply("🤷 Diese Erinnerung ist abgelaufen – schreib *Meine Aufgaben?* neu.");
     return true;
   }
-  const owner = String(from || "").replace(/\D/g, "");
+  const owner = telegram.chatKey(from);
   if (pending.from && owner && pending.from !== owner) {
     await reply("🔒 Diese Erinnerung gehört einem anderen Chat.");
     return true;
@@ -5410,6 +5446,290 @@ exports.whatsappWebhook = onRequest(
     return res.status(200).send("ok"); // Meta-Retry vermeiden
   }
 });
+
+/* ==========================================================================
+   Login-API (Passwort-Hashes bleiben serverseitig)
+   ========================================================================== */
+
+const WG_DEFAULT_GROUP_HASH = "a89881e9359c985da03b139154082072ba21de07e264891470ac67b2be1bd28f";
+
+const authApiHandler = createAuthApi(db, {
+  adults: ADULTS,
+  canonicalName: canonicalBewohnerName,
+  defaultGroupHash: WG_DEFAULT_GROUP_HASH,
+  migrateSecret: process.env.SIRI_SECRET || "",
+});
+
+exports.authApi = onRequest(
+  { cors: false, invoker: "public", timeoutSeconds: 30, memory: "256MiB" },
+  authApiHandler
+);
+
+/* ==========================================================================
+   Telegram-Webhook – privater Gustav-Ersatz
+   ========================================================================== */
+
+async function runGustavConversation({ from, senderName, text, caption, mediaId, replyPhoneId, reply }) {
+  const combined = text || caption || "";
+  const effectiveText = text || caption || "";
+  const effectiveCaption = mediaId ? caption : caption;
+
+  const testMatch = (effectiveText || "").toLowerCase().match(/^(testmsg|test-msg|testnachricht)\s*(giessen|gartentodo|garten|bewerbung|nachricht|polster)?$/i);
+  if (testMatch) {
+    await reply("🦆 Testnachrichten gehen im Telegram-Chat mit denselben Haus-Befehlen wie früher.");
+    return;
+  }
+
+  if (!mediaId && /^(chat neu|neuer chat|forget|vergiss|reset chat|neustart)\b/i.test(String(effectiveText || "").trim())) {
+    await chatHistory.clearChatHistory(from);
+    await reply("🦆 Chat-Verlauf gelöscht – frisch gestartet! Frag mich einfach alles.");
+    return;
+  }
+
+  const useLlm = !mediaId && llmRouter.isLlmEnabled();
+  const rulesFirst = llmRouter.isLlmRulesFirst();
+  const history = useLlm ? await chatHistory.loadChatHistory(from) : [];
+  let plan = { command: null, antwort: null };
+  let handled = false;
+  let chatReplyText = null;
+
+  if (mediaId) {
+    handled = await dispatch({
+      from, senderName, text: "", caption: effectiveCaption, mediaId, phoneId: replyPhoneId, history,
+    });
+  } else if (useLlm && !rulesFirst) {
+    try {
+      plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history });
+      if (plan.command) {
+        handled = await dispatch({
+          from, senderName, text: plan.command, caption: "", mediaId: null, phoneId: replyPhoneId, history,
+        });
+      }
+    } catch (llmErr) {
+      logger.error("telegram_llm_interpret", llmErr);
+    }
+    if (!handled) {
+      handled = await dispatch({
+        from, senderName, text: effectiveText, caption: "", mediaId: null, phoneId: replyPhoneId, history,
+      });
+    }
+    if (!handled && plan.antwort) {
+      chatReplyText = plan.antwort;
+      await reply(plan.antwort);
+      handled = true;
+    }
+  } else if (useLlm && rulesFirst) {
+    handled = await dispatch({
+      from, senderName, text: effectiveText, caption: "", mediaId: null, phoneId: replyPhoneId, history,
+    });
+    if (!handled) {
+      try {
+        plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history });
+        if (plan.command) {
+          handled = await dispatch({
+            from, senderName, text: plan.command, caption: "", mediaId: null, phoneId: replyPhoneId, history,
+          });
+        }
+        if (!handled && plan.antwort) {
+          chatReplyText = plan.antwort;
+          await reply(plan.antwort);
+          handled = true;
+        }
+      } catch (llmErr) {
+        logger.error("telegram_llm_interpret", llmErr);
+      }
+    }
+  } else {
+    handled = await dispatch({
+      from, senderName, text: effectiveText, caption: "", mediaId: null, phoneId: replyPhoneId, history,
+    });
+  }
+
+  let llmQuotaExhausted = false;
+  if (!handled && useLlm) {
+    try {
+      const chatReply = await llmRouter.generalChatReply(effectiveText, { senderName, history });
+      if (chatReply) {
+        chatReplyText = chatReply;
+        await reply(chatReply);
+        handled = true;
+      }
+    } catch (chatErr) {
+      logger.error("telegram_llm_chat", chatErr);
+      if (llmRouter.isOpenAiQuotaError(chatErr)) llmQuotaExhausted = true;
+    }
+  }
+
+  if (chatReplyText) {
+    await chatHistory.appendChatHistory(from, effectiveText, chatReplyText);
+  }
+
+  if (!handled) {
+    if (llmQuotaExhausted) {
+      await reply(
+        "🦆 Mein Chat-Modus ist offline – das OpenAI-Guthaben ist aufgebraucht.\n\n" +
+          "Haus-Befehle gehen weiter: Wetter, Meine Aufgaben?, Jacuzzi?, Wer putzt? …\n\n" +
+          "Oder Hilfe für die Liste."
+      );
+    } else {
+      await reply(useLlm ? "🦆 Hmm, da bin ich gerade überfragt – versuch's nochmal oder schreib Hilfe." : HELP_TEXT);
+    }
+  }
+}
+
+async function handleTelegramPairing({ db, userId, chatId, text, senderName, username }) {
+  const paired = await telegram.getPairedUser(db, userId);
+  if (paired) return paired;
+
+  const state = await telegram.loadPairState(db, userId);
+  const raw = String(text || "").trim();
+  const startMatch = raw.match(/^\/start(?:@\w+)?(?:\s+(.+))?$/i);
+  const incoming = startMatch ? String(startMatch[1] || "").trim() : raw;
+
+  if (!state.step || state.step === "await_code" || startMatch) {
+    if (incoming && telegram.timingSafeEqualStr(incoming, telegram.inviteCode())) {
+      await telegram.savePairState(db, userId, { step: "await_name", username: username || "" });
+      await telegram.sendText(
+        chatId,
+        "Code stimmt. Schreib jetzt deinen WG-Namen, z. B. Manu, Corina, Jasmin, Dino, Andi, Hugues oder Fannie."
+      );
+      return null;
+    }
+    await telegram.savePairState(db, userId, { step: "await_code", username: username || "" });
+    await telegram.sendText(
+      chatId,
+      "Hoi, ich bin Gustav vom Haus am See. Dieser Bot ist privat.\n\nSchick den WG-Zugangscode, den du von Manu bekommen hast."
+    );
+    return null;
+  }
+
+  if (state.step === "await_name") {
+    const resident = resolveResident(incoming || senderName, true);
+    if (!resident) {
+      await telegram.sendText(chatId, "Den Namen kenne ich nicht. Bitte genau so schreiben wie in der WG, z. B. Manu.");
+      return null;
+    }
+    const existingId = await telegram.chatIdForResident(db, resident);
+    if (existingId && String(existingId) !== String(userId)) {
+      await telegram.sendText(chatId, `${resident} ist schon mit einem anderen Telegram-Konto verbunden. Melde dich bei Manu.`);
+      return null;
+    }
+    await telegram.savePairing(db, userId, {
+      name: resident,
+      username: username || "",
+      senderName: senderName || "",
+    });
+    await telegram.clearPairState(db, userId);
+    await telegram.sendText(
+      chatId,
+      `Verbunden als ${resident}. Schreib Hilfe für die Befehle – z. B. Wetter, giesse salat, Lichterkette, Wer putzt?`
+    );
+    return { name: resident };
+  }
+
+  await telegram.sendText(chatId, "Bitte zuerst den WG-Zugangscode schicken.");
+  return null;
+}
+
+exports.telegramWebhook = onRequest(
+  { cors: false, invoker: "public", timeoutSeconds: 120, memory: "512MiB" },
+  async (req, res) => {
+    if (req.method !== "POST") return res.status(405).send("method not allowed");
+    if (!telegram.isConfigured()) {
+      logger.error("telegramWebhook: TELEGRAM_* Secrets fehlen");
+      return res.status(503).send("not configured");
+    }
+    const headerSecret = req.get("X-Telegram-Bot-Api-Secret-Token") || req.get("x-telegram-bot-api-secret-token");
+    if (!telegram.verifyWebhookSecret(headerSecret)) {
+      return res.status(401).send("forbidden");
+    }
+
+    try {
+      const update = req.body || {};
+      const callback = update.callback_query;
+      const msg = update.message || callback?.message;
+      const fromUser = callback?.from || update.message?.from;
+      if (!fromUser || fromUser.is_bot) return res.status(200).send("ok");
+
+      const userId = String(fromUser.id);
+      const chatId = String((callback?.message?.chat || update.message?.chat || {}).id || userId);
+      const chatType = (callback?.message?.chat || update.message?.chat || {}).type || "private";
+      const senderName = [fromUser.first_name, fromUser.last_name].filter(Boolean).join(" ") || fromUser.username || "";
+      const username = fromUser.username || "";
+      const from = telegram.addressFromChatId(userId);
+      const reply = (t) => telegram.sendText(chatId, t);
+
+      if (chatType !== "private") {
+        await telegram.sendText(chatId, "Gustav antwortet nur im privaten Chat, nicht in Gruppen.");
+        return res.status(200).send("ok");
+      }
+
+      if (!(await telegram.checkRateLimit(db, userId))) {
+        await reply("Bitte kurz warten – zu viele Nachrichten auf einmal.");
+        return res.status(200).send("ok");
+      }
+
+      if (callback) {
+        const paired = await telegram.getPairedUser(db, userId);
+        if (!paired) {
+          await telegram.sendText(chatId, "Bitte zuerst mit dem WG-Code verbinden. Schreib /start.");
+          return res.status(200).send("ok");
+        }
+        await telegram.answerCallback(callback.id);
+        const buttonId = callback.data || "";
+        if (String(buttonId).startsWith("poll_")) {
+          await handlePollButtonReply({ from, buttonId, senderName: paired.name, reply });
+          return res.status(200).send("ok");
+        }
+        if (String(buttonId).startsWith("remind_")) {
+          await handleRemindButtonReply({ from, buttonId, reply });
+          return res.status(200).send("ok");
+        }
+        return res.status(200).send("ok");
+      }
+
+      const message = update.message || {};
+      let text = message.text || "";
+      let caption = message.caption || "";
+      let mediaId = null;
+      if (Array.isArray(message.photo) && message.photo.length) {
+        const best = message.photo[message.photo.length - 1];
+        mediaId = best?.file_id ? `tgfile:${best.file_id}` : null;
+      }
+
+      if (/^\/(hilfe|help)(?:@\w+)?$/i.test(text.trim())) text = "Hilfe";
+      if (/^\/status(?:@\w+)?$/i.test(text.trim())) text = "garten status";
+
+      const paired = await handleTelegramPairing({ db, userId, chatId, text, senderName, username });
+      if (!paired) return res.status(200).send("ok");
+      if (/^\/start(?:@\w+)?$/i.test(text.trim())) {
+        await reply(`Hoi ${paired.name}, Gustav ist bereit. Schreib Hilfe für die Befehle.`);
+        return res.status(200).send("ok");
+      }
+
+      await debugLog("telegram_message", {
+        from,
+        senderName: paired.name,
+        text: String(text || "").slice(0, 200),
+        hasMedia: !!mediaId,
+      });
+
+      await runGustavConversation({
+        from,
+        senderName: paired.name,
+        text,
+        caption,
+        mediaId,
+        replyPhoneId: null,
+        reply,
+      });
+      return res.status(200).send("ok");
+    } catch (e) {
+      logger.error("telegramWebhook", e);
+      return res.status(200).send("ok");
+    }
+  }
+);
 
 /* ==========================================================================
    Siri / Shortcuts Webhook – Sprachsteuerung mit natürlicher Sprache

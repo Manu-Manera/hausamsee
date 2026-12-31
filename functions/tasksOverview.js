@@ -276,7 +276,9 @@ async function loadSchadenTasks(db, resident, scope) {
 }
 
 async function loadErinnerungTasks(db, from, resident, scope) {
-  const normFrom = String(from || "").replace(/\D/g, "");
+  const normFrom = String(from || "").startsWith("tg:")
+    ? String(from)
+    : String(from || "").replace(/\D/g, "");
   const snap = await db.collection("erinnerungen").where("sent", "==", false).get();
   const tasks = [];
   const now = new Date();
@@ -286,7 +288,9 @@ async function loadErinnerungTasks(db, from, resident, scope) {
     if (!d?.text || !whenRaw) return;
     const when = new Date(whenRaw);
     if (Number.isNaN(when.getTime())) return;
-    const owner = String(d.owner || "").replace(/\D/g, "");
+    const owner = String(d.owner || "").startsWith("tg:")
+      ? String(d.owner)
+      : String(d.owner || "").replace(/\D/g, "");
     if (scope === "mine") {
       if (!normFrom) return;
       if (!owner || owner !== normFrom) return;
