@@ -45,7 +45,7 @@ curl -s "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 2. `/start`
 3. WG-Code schicken
 4. Vornamen schicken
-5. `Hilfe` oder z. B. `1` Lichterkette an/aus, `2` Beete an/aus, `5` alles stoppen, `Wetter`
+5. `Hilfe` oder z. B. `1` Lichterkette an/aus, `2` Beete an/aus, `5` alles stoppen, `6` Wetter & Seetemperatur
 
 ## 4. WG-Gruppe
 

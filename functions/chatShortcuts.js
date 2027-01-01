@@ -1,6 +1,6 @@
 /**
  * Zahlen-Kurzbefehle für Gustav im Chat.
- * 1–4 schalten um, 5 stoppt alles.
+ * 1–4 schalten um, 5 stoppt alles, 6 holt Wetter & Seetemperatur.
  */
 
 const SHORTCUTS = {
@@ -9,6 +9,7 @@ const SHORTCUTS = {
   3: { kind: "toggle-zone", zoneId: "wh1-salat", zoneHint: "salat", label: "Salat an/aus" },
   4: { kind: "toggle-zone", zoneId: "wh1-rechts", zoneHint: "tomaten", label: "Tomaten an/aus" },
   5: { kind: "command", command: "bewässerung stopp", label: "Alles stoppen" },
+  6: { kind: "command", command: "Wetter", label: "Wetter & Seetemperatur" },
 };
 
 function parse(raw) {
@@ -17,7 +18,7 @@ function parse(raw) {
   if (/^(kurzbefehle|shortcuts|zahlen|nummerhilfe)\s*[?.!]*$/i.test(s)) {
     return { kind: "help" };
   }
-  const m = s.match(/^([1-5])(?:[.)]|️⃣)?\s*[?.!]*$/);
+  const m = s.match(/^([1-6])(?:[.)]|️⃣)?\s*[?.!]*$/);
   if (!m) return null;
   const n = Number(m[1]);
   return { n, ...SHORTCUTS[n] };
@@ -30,7 +31,8 @@ function helpText() {
     "2 · Beete an/aus\n" +
     "3 · Salat an/aus\n" +
     "4 · Tomaten an/aus\n" +
-    "5 · Alles stoppen (Pumpe und alle Ventile)\n\n" +
+    "5 · Alles stoppen (Pumpe und alle Ventile)\n" +
+    "6 · Wetter & Seetemperatur\n\n" +
     "Einfach die Zahl schicken. 1–4 schalten um: an wenn aus, aus wenn an.\n\n" +
     "🎤 Sprachbefehle: https://manu-manera.github.io/hausamsee/siri-kurzbefehle.html"
   );

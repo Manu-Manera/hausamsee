@@ -2381,20 +2381,48 @@ function isPumpListCommand(raw) {
   return /^(pumpen?|pumps?|pompes?|steckdosen|smartplugs?|plugs?|prises?|bewässerung|bewaesserung)\s*(?:status|liste|list|\?)?\s*[?.!]*$/i.test(String(raw).trim());
 }
 
-// Wetter-Befehl erkennen (DE/EN/FR) – auch natürliche Fragen
+// Wetter- & Seetemperatur-Befehl erkennen (DE/EN/FR) – auch natürliche Fragen
 function isWetterCommand(raw) {
   const s = String(raw || "").trim();
   if (!s) return false;
   const low = s.toLowerCase();
+  if (/\b(jacuzzi|whirlpool|hot\s*tub|sauna|kino|heizung|ofen|kamin|kühlschrank|kuehlschrank|wohnzimmer|schlafzimmer|küche|kueche)\b/i.test(low)) {
+    return false;
+  }
   if (
-    /^(wetter|weather|meteo|wie\s+ist\s+(das\s+)?wetter|wie\s+wird\s+(das\s+)?wetter|what'?s?\s+the\s+weather|how'?s?\s+the\s+weather|quel\s+temps|regnet\s+es|is\s+it\s+raining|il\s+pleut|sonne|sun|soleil|wettervorhersage|forecast)\s*[?.!]*$/i.test(s)
+    /^(wetter|weather|meteo|météo|wie\s+ist\s+(das\s+)?wetter|wie\s+wird\s+(das\s+)?wetter|what'?s?\s+the\s+weather|how'?s?\s+the\s+weather|quel\s+temps|regnet\s+es|is\s+it\s+raining|il\s+pleut|sonne|sun|soleil|wettervorhersage|forecast|seetemperatur|wassertemperatur|lake\s*temp(?:erature)?|temp[ée]rature\s+du\s+lac)\s*[?.!]*$/i.test(s)
   ) {
     return true;
   }
-  return (
-    /\b(wetter|weather|meteo|regen|rain|forecast|vorhersage|temperatur|grad)\b/i.test(low) &&
-    /\b(wie|was|wird|how|what|quel|morgen|heute|weekend|wochenende)\b/i.test(low)
-  );
+  if (/\b(seetemperatur|wassertemperatur|see-?temp(?:eratur)?|lake\s+temp(?:erature)?)\b/i.test(low)) {
+    return true;
+  }
+  if (
+    /\b(pfäffiker\s*see|pfaeffiker\s*see|pfaffiker\s*see|see|lac|lake)\b/i.test(low) &&
+    /\b(grad|temperatur|temp|warm|kalt|cold|hot|chaud|froid|wasser|water|eau)\b/i.test(low)
+  ) {
+    return true;
+  }
+  if (
+    /\b(wetter|weather|meteo|météo|regen|rain|forecast|vorhersage)\b/i.test(low) &&
+    /\b(wie|wieviel|wie\s+viel|was|wird|how|what|quel|morgen|heute|gerade|aktuell|jetzt|weekend|wochenende)\b/i.test(low)
+  ) {
+    return true;
+  }
+  if (
+    /\b(temperatur|grad)\b/i.test(low) &&
+    /\b(wie|wieviel|wie\s+viel|was|wird|how|what|quel|morgen|heute|gerade|aktuell|jetzt|draussen|draußen|pfäffikon|pfaeffikon)\b/i.test(low)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function needsLiveWeatherContext(raw) {
+  const s = String(raw || "").toLowerCase();
+  if (!s) return false;
+  if (/\b(jacuzzi|whirlpool|hot\s*tub|sauna|kino)\b/.test(s)) return false;
+  return /\b(wetter|weather|meteo|météo|regen|regnet|rain|schnee|sonne|wind|sturm|gewitter|temperatur|grad|warm|kalt|see|pfäffiker|pfaeffiker|baden|schwimmen|sup|paddeln|jacke|schirm|draussen|draußen|wassertemperatur|seetemperatur)\b/.test(s);
 }
 
 function isMieteQuery(raw) {
@@ -2583,6 +2611,7 @@ async function fetchCurrentWeather() {
     longitude: String(WEATHER_LON),
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
     hourly: "temperature_2m,precipitation_probability,weather_code",
+    daily: "temperature_2m_max,temperature_2m_min",
     timezone: "Europe/Zurich",
     forecast_days: "2",
   });
@@ -2593,81 +2622,120 @@ async function fetchCurrentWeather() {
   return JSON.parse(text);
 }
 
-// Wetter-Text formatieren
-function formatWeatherText(data, lang = "de") {
+// Wetter-Text formatieren (inkl. Pfäffikersee-Wassertemperatur falls vorhanden)
+function formatWeatherText(data, lang = "de", lake = null) {
   const c = data.current;
   const hourly = data.hourly;
   const weather = wmoToWeather(c.weather_code);
-  
+
   const temp = Math.round(c.temperature_2m);
   const feelsLike = Math.round(c.apparent_temperature);
   const humidity = c.relative_humidity_2m;
   const wind = Math.round(c.wind_speed_10m);
   const precip = c.precipitation;
-  
-  // Nächste Stunden Vorschau
-  const now = new Date();
-  const currentHour = now.getHours();
+  const dMin = data.daily?.temperature_2m_min?.[0];
+  const dMax = data.daily?.temperature_2m_max?.[0];
+  const hasMinMax = Number.isFinite(dMin) && Number.isFinite(dMax);
+  const hasLake = lake && Number.isFinite(lake.tempC);
+  const lakeTempStr = hasLake ? lake.tempC.toFixed(1) : "";
+  const lakeTimeStr = hasLake && lake.measuredAt ? ` (${lake.measuredAt})` : "";
+
+  // Nächste Stunden Vorschau (beide Zeitstempel sind Europe/Zurich ISO-Strings)
+  const currentTimeKey = String(c.time || "");
   const forecast = [];
-  
-  if (hourly && hourly.time) {
+
+  if (hourly && Array.isArray(hourly.time)) {
     for (let i = 0; i < hourly.time.length && forecast.length < 6; i++) {
-      const t = new Date(hourly.time[i]);
-      if (t.getHours() > currentHour || t.getDate() > now.getDate()) {
+      const ts = String(hourly.time[i] || "");
+      if (currentTimeKey ? ts > currentTimeKey : true) {
+        const hourStr = ts.length >= 13 ? ts.slice(11, 13) : "";
+        const hour = hourStr ? Number(hourStr) : new Date(ts).getHours();
         const hw = wmoToWeather(hourly.weather_code[i]);
         const hTemp = Math.round(hourly.temperature_2m[i]);
         const hRain = hourly.precipitation_probability?.[i] || 0;
-        forecast.push({ hour: t.getHours(), emoji: hw.emoji, temp: hTemp, rain: hRain });
+        forecast.push({ hour, emoji: hw.emoji, temp: hTemp, rain: hRain });
       }
     }
   }
-  
+
   if (lang === "en") {
     let text = `${weather.emoji} *Weather at Haus am See*\n\n`;
-    text += `🌡️ ${temp}°C (feels like ${feelsLike}°C)\n`;
+    text += `🌡️ ${temp}°C (feels like ${feelsLike}°C${hasMinMax ? ` · today ${Math.round(dMin)}°–${Math.round(dMax)}°` : ""})\n`;
+    if (hasLake) text += `🌊 Lake Pfäffikon: ${lakeTempStr}°C${lakeTimeStr}\n`;
     text += `💧 Humidity: ${humidity}%\n`;
     text += `💨 Wind: ${wind} km/h\n`;
     if (precip > 0) text += `🌧️ Precipitation: ${precip} mm\n`;
     text += `\n*Condition:* ${weather.en}\n`;
     if (forecast.length) {
       text += `\n*Next hours:*\n`;
-      forecast.slice(0, 4).forEach(f => {
-        text += `${f.hour}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% rain)` : ""}\n`;
+      forecast.slice(0, 4).forEach((f) => {
+        text += `${String(f.hour).padStart(2, "0")}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% rain)` : ""}\n`;
       });
     }
     return text.trim();
   }
-  
+
   if (lang === "fr") {
     let text = `${weather.emoji} *Météo à Haus am See*\n\n`;
-    text += `🌡️ ${temp}°C (ressenti ${feelsLike}°C)\n`;
+    text += `🌡️ ${temp}°C (ressenti ${feelsLike}°C${hasMinMax ? ` · aujourd'hui ${Math.round(dMin)}°–${Math.round(dMax)}°` : ""})\n`;
+    if (hasLake) text += `🌊 Lac de Pfäffikon: ${lakeTempStr}°C${lakeTimeStr}\n`;
     text += `💧 Humidité: ${humidity}%\n`;
     text += `💨 Vent: ${wind} km/h\n`;
     if (precip > 0) text += `🌧️ Précipitations: ${precip} mm\n`;
     text += `\n*Conditions:* ${weather.fr}\n`;
     if (forecast.length) {
       text += `\n*Prochaines heures:*\n`;
-      forecast.slice(0, 4).forEach(f => {
-        text += `${f.hour}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% pluie)` : ""}\n`;
+      forecast.slice(0, 4).forEach((f) => {
+        text += `${String(f.hour).padStart(2, "0")}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% pluie)` : ""}\n`;
       });
     }
     return text.trim();
   }
-  
+
   // Default: Deutsch
   let text = `${weather.emoji} *Wetter am Haus am See*\n\n`;
-  text += `🌡️ ${temp}°C (gefühlt ${feelsLike}°C)\n`;
+  text += `🌡️ ${temp}°C (gefühlt ${feelsLike}°C${hasMinMax ? ` · heute ${Math.round(dMin)}°–${Math.round(dMax)}°` : ""})\n`;
+  if (hasLake) text += `🌊 Pfäffikersee: ${lakeTempStr}°C${lakeTimeStr}\n`;
   text += `💧 Luftfeuchtigkeit: ${humidity}%\n`;
   text += `💨 Wind: ${wind} km/h\n`;
   if (precip > 0) text += `🌧️ Niederschlag: ${precip} mm\n`;
   text += `\n*Aktuell:* ${weather.de}\n`;
   if (forecast.length) {
     text += `\n*Nächste Stunden:*\n`;
-    forecast.slice(0, 4).forEach(f => {
-      text += `${f.hour}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% Regen)` : ""}\n`;
+    forecast.slice(0, 4).forEach((f) => {
+      text += `${String(f.hour).padStart(2, "0")}:00 ${f.emoji} ${f.temp}°C ${f.rain > 20 ? `(${f.rain}% Regen)` : ""}\n`;
     });
   }
   return text.trim();
+}
+
+async function buildLiveWeatherContext() {
+  const [weather, lake] = await Promise.all([
+    fetchCurrentWeather().catch(() => null),
+    readLakeTemp().catch(() => null),
+  ]);
+  const lines = [];
+  if (weather?.current) {
+    const c = weather.current;
+    const w = wmoToWeather(c.weather_code);
+    lines.push(
+      `Luft Pfäffikon ZH: ${Math.round(c.temperature_2m)}°C (gefühlt ${Math.round(c.apparent_temperature)}°C), ${w.de}, Luftfeuchte ${c.relative_humidity_2m}%, Wind ${Math.round(c.wind_speed_10m)} km/h, Niederschlag ${c.precipitation || 0} mm.`
+    );
+    const dMin = weather.daily?.temperature_2m_min;
+    const dMax = weather.daily?.temperature_2m_max;
+    if (Number.isFinite(dMin?.[0]) && Number.isFinite(dMax?.[0])) {
+      lines.push(`Heute: ${Math.round(dMin[0])}° bis ${Math.round(dMax[0])}°C.`);
+    }
+    if (Number.isFinite(dMin?.[1]) && Number.isFinite(dMax?.[1])) {
+      lines.push(`Morgen: ${Math.round(dMin[1])}° bis ${Math.round(dMax[1])}°C.`);
+    }
+  }
+  if (lake && Number.isFinite(lake.tempC)) {
+    lines.push(
+      `Pfäffikersee Wassertemperatur: ${lake.tempC.toFixed(1)}°C${lake.measuredAt ? ` (Stand ${lake.measuredAt}, Bootshaus Pfäffikon, 1 m Tiefe, Seerettungsdienst Pfäffikersee)` : ""}.`
+    );
+  }
+  return lines.join("\n") || null;
 }
 
 /* ==========================================================================
@@ -3584,8 +3652,15 @@ async function handleRemindButtonReply(ctx) {
 async function buildDeinTagPreview(resident, from) {
   let weatherLine = null;
   try {
-    const w = await fetchCurrentWeather();
-    weatherLine = formatWeatherText(w, "de").split("\n").slice(0, 2).join("\n");
+    const [w, lake] = await Promise.all([
+      fetchCurrentWeather(),
+      readLakeTemp().catch(() => null),
+    ]);
+    weatherLine = formatWeatherText(w, "de", lake)
+      .split("\n")
+      .filter((l) => l.trim())
+      .slice(0, lake ? 3 : 2)
+      .join("\n");
   } catch {
     /* optional */
   }
@@ -3951,7 +4026,7 @@ const HELP_TEXT =
   `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n` +
   `🔁 "Erinnere mich einmal die Woche an: Müll" · "täglich um 8 Medikamente"\n` +
   `🗑️ "Erinnerung für Müll entfernen" · "Meine Erinnerungen"\n\n` +
-  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen\n` +
+  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen · 6 Wetter & See\n` +
   `🎤 Sprachbefehle iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Zimmer-Bewerber*\n` +
   `➕ "Bewerber: Lisa, 25 | Studentin, super sympatisch | +41 79 123 45 67"\n` +
@@ -4006,7 +4081,7 @@ const HELP_TEXT_EN =
   `🔔 "Remind me 30.4. at 8am: Pay bill"\n` +
   `🔁 "Remind me every week: trash" · "daily at 8 medication"\n` +
   `🗑️ "Delete reminder trash" · "My reminders"\n\n` +
-  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all\n` +
+  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all · 6 weather & lake\n` +
   `🎤 Voice shortcuts iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Room applicants*\n` +
   `➕ "Applicant: Lisa, 25 | Student, very friendly | +41 79 123 45 67"\n` +
@@ -4056,7 +4131,7 @@ const HELP_TEXT_FR =
   `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n` +
   `🔁 "Rappelle-moi chaque semaine: poubelle" · "chaque jour à 8h médicaments"\n` +
   `🗑️ "Rappel poubelle supprimer" · "Mes rappels"\n\n` +
-  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter\n` +
+  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter · 6 météo & lac\n` +
   `🎤 Raccourcis vocaux iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Candidats chambre*\n` +
   `➕ "Candidat: Lisa, 25 | Étudiante, très sympa | +41 79 123 45 67"\n` +
@@ -4164,12 +4239,18 @@ async function dispatch(ctx) {
     }
   }
 
-  // 0.5) Wetter-Befehl
+  // 0.5) Wetter- & Seetemperatur-Befehl
   if (isWetterCommand(rawInput)) {
     try {
       const lang = detectLanguage(rawInput);
-      const weatherData = await fetchCurrentWeather();
-      const weatherText = formatWeatherText(weatherData, lang);
+      const [weatherData, lakeData] = await Promise.all([
+        fetchCurrentWeather(),
+        readLakeTemp().catch((err) => {
+          logger.warn("Seetemperatur nicht verfügbar", err?.message || err);
+          return null;
+        }),
+      ]);
+      const weatherText = formatWeatherText(weatherData, lang, lakeData);
       await reply(weatherText);
     } catch (e) {
       logger.error("Wetter-Abfrage fehlgeschlagen", e);
@@ -5693,11 +5774,16 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
     !mediaId && (
       chatShortcuts.looksLike(effectiveText) ||
       recurringReminders.looksLike(effectiveText) ||
-      isHelpQuery(effectiveText)
+      isHelpQuery(effectiveText) ||
+      isWetterCommand(effectiveText)
     );
   const useLlm = !mediaId && llmRouter.isLlmEnabled() && !directHouse;
   const rulesFirst = llmRouter.isLlmRulesFirst() || directHouse;
   const history = useLlm ? await chatHistory.loadChatHistory(from) : [];
+  const liveWeather =
+    useLlm && needsLiveWeatherContext(effectiveText)
+      ? await buildLiveWeatherContext().catch(() => null)
+      : null;
   let plan = { command: null, antwort: null };
   let handled = false;
   let chatReplyText = null;
@@ -5708,7 +5794,7 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
     });
   } else if (useLlm && !rulesFirst) {
     try {
-      plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history });
+      plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history, liveWeather });
       if (plan.command) {
         handled = await dispatch({
           from, senderName, text: plan.command, caption: "", mediaId: null, phoneId: replyPhoneId, history,
@@ -5733,7 +5819,7 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
     });
     if (!handled) {
       try {
-        plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history });
+        plan = await llmRouter.naturalLanguageToCommand(effectiveText, { senderName, history, liveWeather });
         if (plan.command) {
           handled = await dispatch({
             from, senderName, text: plan.command, caption: "", mediaId: null, phoneId: replyPhoneId, history,
@@ -5757,7 +5843,7 @@ async function runGustavConversation({ from, senderName, text, caption, mediaId,
   let llmQuotaExhausted = false;
   if (!handled && useLlm) {
     try {
-      const chatReply = await llmRouter.generalChatReply(effectiveText, { senderName, history });
+      const chatReply = await llmRouter.generalChatReply(effectiveText, { senderName, history, liveWeather });
       if (chatReply) {
         chatReplyText = chatReply;
         await reply(chatReply);
@@ -5982,6 +6068,7 @@ exports.telegramWebhook = onRequest(
 
         if (/^\/(hilfe|help)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Hilfe";
         if (/^\/(kurzbefehle|shortcuts)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Kurzbefehle";
+        if (/^\/(wetter|weather)(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "Wetter";
         if (/^\/status(?:@\w+)?$/i.test(String(message.text || "").trim())) text = "garten status";
         if (!isGroup && /^\/start(?:@\w+)?$/i.test(String(message.text || "").trim())) {
           await reply(`Hoi ${resident.name}, Gustav ist bereit. Schreib Hilfe für die Befehle.`);

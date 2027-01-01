@@ -8,7 +8,11 @@ assert.strictEqual(shortcuts.parse("2").zoneId, "wh2-wintergarten");
 assert.strictEqual(shortcuts.parse("3.").zoneId, "wh1-salat");
 assert.strictEqual(shortcuts.parse("4)").zoneId, "wh1-rechts");
 assert.strictEqual(shortcuts.parse("5").command, "bewässerung stopp");
+assert.strictEqual(shortcuts.parse("6").command, "Wetter");
+assert.strictEqual(shortcuts.parse("6.").command, "Wetter");
+assert.strictEqual(shortcuts.parse("7"), null);
 assert.strictEqual(shortcuts.parse("Kurzbefehle").kind, "help");
+assert.match(shortcuts.helpText(), /6 · Wetter & Seetemperatur/);
 assert.strictEqual(shortcuts.parse("12"), null);
 assert.strictEqual(shortcuts.parse("1 bitte"), null);
 

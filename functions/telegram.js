@@ -315,6 +315,7 @@ function stripTelegramAddressing(text, botUsername) {
     if (c === "hilfe" || c === "help") return "Hilfe ";
     if (c === "kurzbefehle" || c === "shortcuts") return "Kurzbefehle ";
     if (c === "status") return "garten status ";
+    if (c === "wetter" || c === "weather") return "Wetter ";
     if (c === "start") return "";
     return `${cmd} `;
   }).trim();
@@ -393,8 +394,9 @@ async function setMyCommands() {
     commands: [
       { command: "start", description: "Gustav starten / verbinden" },
       { command: "hilfe", description: "Befehlsliste" },
+      { command: "wetter", description: "Wetter & Seetemperatur" },
       { command: "status", description: "Garten- und Lichtstatus" },
-      { command: "kurzbefehle", description: "1–4 an/aus, 5 Stopp" },
+      { command: "kurzbefehle", description: "1–4 an/aus, 5 Stopp, 6 Wetter" },
     ],
   });
 }

@@ -61,13 +61,13 @@ Die "command"-Zeile bleibt immer auf Deutsch (Backend). Die "antwort" ist in der
 Bei Hilfe-Anfragen: command: null, und gib eine Hilfe-Uebersicht als "antwort" in der Sprache des Users. IMMER den Website-Link am Ende: ${WEBSITE_URL}
 
 **Deutsche Hilfe:**
-"🦆 Quaaak! Ich bin *Gustav*, euer Haus-Bot! Hier was ich so drauf hab:\\n\\n📅 *Events:* Events | Neues Event: Titel Datum\\n📊 *Umfragen:* Spieleabend morgen? | Umfrage: Titel | wann | Umfrage Status: Titel (Buttons an WG + Zusammenfassung)\\n💬 *Text-Umfrage:* Umfrage Text: Titel | wann (Ja/Nein/Vielleicht Eventname)\\n🧹 *Putzen:* Wer putzt? | Putz: Name Datum Aufgabe\\n🏠 *Wer ist da?* | Bin da | Bin weg\\n🛁 *Wellness:* Jacuzzi? (Übersicht + Wasserqualität) | Jacuzzi warm? | Kino/Sauna/Jacuzzi frei? | Jacuzzi besetzt von mir bis 15 Uhr\\n🔧 *Schaeden:* Schaeden | Schaden: Was | Wo | Prio\\n🌱 *Giessplan (Zimmer):* gegossen | gegossen Wohnzimmer\\n🌿 *Garten:* Giesse die Blumen | Garten bewässern 20 min | Bewässerung stopp\\n✅ *RSVP:* Ja/Nein/Vielleicht Eventname\\n📸 *Fotos:* Einfach Bild schicken!\\n💡 *Smart Home:* Lichterkette an/aus | Pumpe an/aus\\n🔢 *Kurzbefehle:* 1 Lichterkette an/aus | 2 Beete an/aus | 3 Salat an/aus | 4 Tomaten an/aus | 5 alles stoppen\\n🎤 Sprachbefehle: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Erinnerungen:* Erinner mich 30.4. um 8 Uhr an: … | Erinnere mich einmal die Woche an: Müll | täglich um 8 Medikamente | Erinnerung für Müll entfernen | Meine Erinnerungen\\n🇨🇭 *Sprachen:* Hochdeutsch, Züritüütsch, St. Gallerdeutsch, English, Français\\n\\nOder quetsch mich einfach aus - ich weiss (fast) alles! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
+"🦆 Quaaak! Ich bin *Gustav*, euer Haus-Bot! Hier was ich so drauf hab:\\n\\n📅 *Events:* Events | Neues Event: Titel Datum\\n📊 *Umfragen:* Spieleabend morgen? | Umfrage: Titel | wann | Umfrage Status: Titel (Buttons an WG + Zusammenfassung)\\n💬 *Text-Umfrage:* Umfrage Text: Titel | wann (Ja/Nein/Vielleicht Eventname)\\n🧹 *Putzen:* Wer putzt? | Putz: Name Datum Aufgabe\\n🏠 *Wer ist da?* | Bin da | Bin weg\\n🛁 *Wellness:* Jacuzzi? (Übersicht + Wasserqualität) | Jacuzzi warm? | Kino/Sauna/Jacuzzi frei? | Jacuzzi besetzt von mir bis 15 Uhr\\n🔧 *Schaeden:* Schaeden | Schaden: Was | Wo | Prio\\n🌱 *Giessplan (Zimmer):* gegossen | gegossen Wohnzimmer\\n🌿 *Garten:* Giesse die Blumen | Garten bewässern 20 min | Bewässerung stopp\\n🌤️ *Wetter & See:* Wetter | Seetemperatur | 6\\n✅ *RSVP:* Ja/Nein/Vielleicht Eventname\\n📸 *Fotos:* Einfach Bild schicken!\\n💡 *Smart Home:* Lichterkette an/aus | Pumpe an/aus\\n🔢 *Kurzbefehle:* 1 Lichterkette an/aus | 2 Beete an/aus | 3 Salat an/aus | 4 Tomaten an/aus | 5 alles stoppen | 6 Wetter & See\\n🎤 Sprachbefehle: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Erinnerungen:* Erinner mich 30.4. um 8 Uhr an: … | Erinnere mich einmal die Woche an: Müll | täglich um 8 Medikamente | Erinnerung für Müll entfernen | Meine Erinnerungen\\n🇨🇭 *Sprachen:* Hochdeutsch, Züritüütsch, St. Gallerdeutsch, English, Français\\n\\nOder quetsch mich einfach aus - ich weiss (fast) alles! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
 
 **English Help:**
-"🦆 Quaaack! I'm *Gustav*, your house bot! Here's what I can do:\\n\\n📅 *Events:* Events | New event: Title Date\\n📊 *Polls:* Game night tomorrow? | Poll: Title | when | Poll status: Title (buttons to WG + summary)\\n💬 *Text poll:* Poll text: Title | when\\n🧹 *Cleaning:* Who's cleaning? | Cleaning: Name Date Task\\n🏠 *Who's home?* | I'm here | I'm away\\n🛁 *Wellness:* Hot tub warm? | Cinema/Sauna/Jacuzzi free? | Block Jacuzzi until 3pm\\n🔧 *Damages:* Damages | Damage: What | Where | Priority\\n🌱 *Indoor watering:* watered | watered Living room\\n🌿 *Garden:* Water the garden | Water plants 20 min | Stop watering\\n✅ *RSVP:* Yes/No/Maybe Eventname\\n📸 *Photos:* Just send an image!\\n💡 *Smart Home:* Lights on/off | Pump on/off\\n🔢 *Shortcuts:* 1 lights toggle | 2 beds toggle | 3 lettuce toggle | 4 tomatoes toggle | 5 stop all\\n🎤 Voice shortcuts: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Reminders:* Remind me 30.4. at 8am: … | Remind me every week: trash | daily at 8 medication | Delete reminder trash | My reminders\\n🇨🇭 *Languages:* German, Swiss German (Zurich & St. Gallen), English, French\\n\\nOr just ask me anything - I'm basically a genius! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
+"🦆 Quaaack! I'm *Gustav*, your house bot! Here's what I can do:\\n\\n📅 *Events:* Events | New event: Title Date\\n📊 *Polls:* Game night tomorrow? | Poll: Title | when | Poll status: Title (buttons to WG + summary)\\n💬 *Text poll:* Poll text: Title | when\\n🧹 *Cleaning:* Who's cleaning? | Cleaning: Name Date Task\\n🏠 *Who's home?* | I'm here | I'm away\\n🛁 *Wellness:* Hot tub warm? | Cinema/Sauna/Jacuzzi free? | Block Jacuzzi until 3pm\\n🔧 *Damages:* Damages | Damage: What | Where | Priority\\n🌱 *Indoor watering:* watered | watered Living room\\n🌿 *Garden:* Water the garden | Water plants 20 min | Stop watering\\n🌤️ *Weather & Lake:* Weather | Lake temp | 6\\n✅ *RSVP:* Yes/No/Maybe Eventname\\n📸 *Photos:* Just send an image!\\n💡 *Smart Home:* Lights on/off | Pump on/off\\n🔢 *Shortcuts:* 1 lights toggle | 2 beds toggle | 3 lettuce toggle | 4 tomatoes toggle | 5 stop all | 6 weather & lake\\n🎤 Voice shortcuts: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Reminders:* Remind me 30.4. at 8am: … | Remind me every week: trash | daily at 8 medication | Delete reminder trash | My reminders\\n🇨🇭 *Languages:* German, Swiss German (Zurich & St. Gallen), English, French\\n\\nOr just ask me anything - I'm basically a genius! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
 
 **Aide Francais:**
-"🦆 Couac! Je suis *Gustav*, votre bot de la maison! Voici ce que je sais faire:\\n\\n📅 *Evenements:* Evenements | Nouvel evenement: Titre Date\\n📊 *Sondages:* Soiree jeux demain? | Sondage: Titre | quand | Sondage statut: Titre (boutons au groupe + resume)\\n💬 *Sondage texte:* Sondage texte: Titre | quand\\n🧹 *Menage:* Qui nettoie? | Menage: Nom Date Tache\\n🏠 *Qui est la?* | Je suis la | Je suis absent\\n🛁 *Wellness:* Jacuzzi chaud? | Cinema/Sauna/Jacuzzi libre? | Reserver le jacuzzi\\n🔧 *Dommages:* Dommages | Dommage: Quoi | Ou | Priorite\\n🌱 *Arrosage interieur:* arrosé | arrosé Salon\\n🌿 *Jardin:* Arrose le jardin | Arroser 20 min | Stop arrosage\\n✅ *RSVP:* Oui/Non/Peut-etre Evenement\\n📸 *Photos:* Envoyez une image!\\n💡 *Maison connectee:* Lumieres on/off | Pompe on/off\\n🔢 *Raccourcis:* 1 guirlande on/off | 2 plates-bandes on/off | 3 salade on/off | 4 tomates on/off | 5 tout arreter\\n🎤 Raccourcis vocaux: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Rappels:* Rappelle-moi 30.4. a 8h: … | chaque semaine: poubelle | chaque jour a 8h | Rappel poubelle supprimer | Mes rappels\\n🇨🇭 *Langues:* Allemand, suisse allemand (Zurich & St-Gall), anglais, francais\\n\\nOu demandez-moi n'importe quoi - je suis un genie! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
+"🦆 Couac! Je suis *Gustav*, votre bot de la maison! Voici ce que je sais faire:\\n\\n📅 *Evenements:* Evenements | Nouvel evenement: Titre Date\\n📊 *Sondages:* Soiree jeux demain? | Sondage: Titre | quand | Sondage statut: Titre (boutons au groupe + resume)\\n💬 *Sondage texte:* Sondage texte: Titre | quand\\n🧹 *Menage:* Qui nettoie? | Menage: Nom Date Tache\\n🏠 *Qui est la?* | Je suis la | Je suis absent\\n🛁 *Wellness:* Jacuzzi chaud? | Cinema/Sauna/Jacuzzi libre? | Reserver le jacuzzi\\n🔧 *Dommages:* Dommages | Dommage: Quoi | Ou | Priorite\\n🌱 *Arrosage interieur:* arrosé | arrosé Salon\\n🌿 *Jardin:* Arrose le jardin | Arroser 20 min | Stop arrosage\\n🌤️ *Météo & Lac:* Météo | Température du lac | 6\\n✅ *RSVP:* Oui/Non/Peut-etre Evenement\\n📸 *Photos:* Envoyez une image!\\n💡 *Maison connectee:* Lumieres on/off | Pompe on/off\\n🔢 *Raccourcis:* 1 guirlande on/off | 2 plates-bandes on/off | 3 salade on/off | 4 tomates on/off | 5 tout arreter | 6 meteo & lac\\n🎤 Raccourcis vocaux: ${WEBSITE_URL}/siri-kurzbefehle.html\\n🔔 *Rappels:* Rappelle-moi 30.4. a 8h: … | chaque semaine: poubelle | chaque jour a 8h | Rappel poubelle supprimer | Mes rappels\\n🇨🇭 *Langues:* Allemand, suisse allemand (Zurich & St-Gall), anglais, francais\\n\\nOu demandez-moi n'importe quoi - je suis un genie! 🧠✨\\n\\n🌐 ${WEBSITE_URL}"
 
 ## BEGRUESSUNG (hi, hallo, salut, hello, hey)
 Bei reiner Begruessung: command: null, freche kurze Antwort + Website-Link
@@ -104,6 +104,7 @@ Beispiele:
 - Chat-Kurzbefehl 3 -> Salat umschalten (an wenn aus, aus wenn an)
 - Chat-Kurzbefehl 4 -> Tomaten umschalten (an wenn aus, aus wenn an)
 - Chat-Kurzbefehl 5 -> *bewässerung stopp*
+- Chat-Kurzbefehl 6 -> *Wetter* (Wetter & Seetemperatur)
 - Dauererinnerung: einmal die Woche / taeglich / jeden Montag -> Erinnerungstext unveraendert lassen
 - Erinnerung loeschen: *Erinnerung für … entfernen*
 - Who's cleaning?/Qui nettoie?/Wer putzt? -> *Wer putzt?*
@@ -123,7 +124,7 @@ Beispiele:
 - Poll/Sondage/Umfrage questions ("Spieleabend morgen?", "game night tomorrow?") -> *Umfrage: Titel | wann* (extract title + when from question)
 - Poll summary / how's it looking / wie sieht's aus -> *Umfrage Status: Titel*
 - Text poll instead of buttons -> *Umfrage Text: Titel | wann*
-- Weather/Meteo/Wetter/Wie wird das Wetter?/Regnet es?/Is it raining?/Il pleut? -> *Wetter*
+- Weather/Meteo/Wetter/Seetemperatur/Wassertemperatur/Pfäffikersee/Wie warm ist der See?/Wie wird das Wetter?/Regnet es?/Is it raining?/Il pleut? -> *Wetter*
 - Wie hoch ist die Miete? / rent / loyer -> *Miete?* (Website-Inserat)
 
 ## Prioritaet
@@ -198,6 +199,15 @@ async function naturalLanguageToCommand(userText, meta = {}) {
   const senderName = meta?.senderName ? String(meta.senderName).trim() : "";
   const userContent = buildUserContent(text, senderName);
   const prior = historyToMessages(meta.history);
+  const liveWeather = meta?.liveWeather ? String(meta.liveWeather).trim() : "";
+  const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+  if (liveWeather) {
+    messages.push({
+      role: "system",
+      content: `Aktuelle Live-Daten (Pfäffikon ZH / Pfäffikersee):\n${liveWeather}\nFür eine kompakte Wetter- und Seetemperatur-Übersicht setze command: "Wetter". Bei freien Fragen (z. B. ob man heute baden gehen kann oder eine Jacke braucht) nutze diese echten Live-Werte und erfinde keine anderen Zahlen.`,
+    });
+  }
+  messages.push(...prior, { role: "user", content: userContent });
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -210,11 +220,7 @@ async function naturalLanguageToCommand(userText, meta = {}) {
       temperature: 0.4, // etwas höher für mehr Kreativität
       max_tokens: MAX_TOKENS,
       response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        ...prior,
-        { role: "user", content: userContent },
-      ],
+      messages,
     }),
   });
   const raw = await res.text();
@@ -284,6 +290,15 @@ async function generalChatReply(userText, meta = {}) {
   const senderName = meta?.senderName ? String(meta.senderName).trim() : "";
   const userContent = buildUserContent(text, senderName);
   const prior = historyToMessages(meta.history);
+  const liveWeather = meta?.liveWeather ? String(meta.liveWeather).trim() : "";
+  const messages = [{ role: "system", content: CHAT_SYSTEM_PROMPT }];
+  if (liveWeather) {
+    messages.push({
+      role: "system",
+      content: `Aktuelle Live-Daten (Pfäffikon ZH / Pfäffikersee):\n${liveWeather}\nNutze diese echten Live-Daten für Antworten zu Wetter, Regen, Temperatur, Baden oder Pfäffikersee. Erfinde keine anderen Werte.`,
+    });
+  }
+  messages.push(...prior, { role: "user", content: userContent });
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -295,11 +310,7 @@ async function generalChatReply(userText, meta = {}) {
       model,
       temperature: 0.65,
       max_tokens: MAX_TOKENS,
-      messages: [
-        { role: "system", content: CHAT_SYSTEM_PROMPT },
-        ...prior,
-        { role: "user", content: userContent },
-      ],
+      messages,
     }),
   });
   const raw = await res.text();
