@@ -3972,81 +3972,63 @@ async function addEventFoto(eventId, src) {
    ========================================================================== */
 
 const HELP_TEXT =
-  `👋 Hoi! Ich heisse *Gustav* (Haus am See). Du kannst mich (1:1 oder in Gruppen mit *@gustav* / @bot) **auch** allgemein etwas fragen – wie ChatGPT, plus unsere Befehle unten.\n\n` +
-  `*Events*\n` +
-  `➕ "Neues Event: Sommerfest 15.8. 18 Uhr | Grillen am See"\n` +
-  `🗑️ "Event löschen: Sommerfest"\n` +
-  `📅 "Events"\n\n` +
-  `*Aufgaben (Putz & Haus)*\n` +
-  `➕ "Putz: Manu 20.4. Küche"\n` +
-  `📋 "Wer putzt?" · "Meine Aufgaben?" (deine To-dos) · "Aufgaben?" (WG-Übersicht)\n` +
-  `☀️ "Dein Tag an" / "Dein Tag werktags" / "Dein Tag aus" (Morgen-Zusammenfassung)\n` +
+  `👋 Hoi! Ich heisse *Gustav* (Haus am See). Du kannst mich (1:1 oder in Gruppen mit *@gustav*) *auch* allgemein etwas fragen – wie ChatGPT, plus unsere Befehle unten.\n\n` +
+  `*Kurzbefehle (einfach die Zahl schicken)*\n` +
+  `1 · Lichterkette an/aus\n` +
+  `2 · Beete an/aus\n` +
+  `3 · Salat an/aus\n` +
+  `4 · Tomaten an/aus\n` +
+  `5 · Alles stoppen (Pumpe & alle Ventile)\n` +
+  `6 · Wetter & Seetemperatur (Pfäffikersee)\n` +
+  `📱 Kurzbefehle fürs Handy einrichten (iPhone & Android): ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
+  `*Wetter & Pfäffikersee*\n` +
+  `🌤️ "Wetter" / "Seetemperatur" / "6" — Wetter + Wassertemperatur Pfäffikersee\n\n` +
+  `*Events & Umfragen*\n` +
+  `📅 "Events" · "Neues Event: Sommerfest 15.8. 18 Uhr | Grillen am See" · "Event löschen: Sommerfest"\n` +
+  `📊 "Spieleabend morgen?" / "Umfrage: Spieleabend | morgen | bis Do" (Buttons an WG) · "Umfrage Status Spieleabend"\n` +
+  `✅ "Ja Sommerfest" / "Nein …" / "Vielleicht …" · "Wer kommt zum Sommerfest?"\n\n` +
+  `*Aufgaben, Putz, Einkauf & Festorga*\n` +
+  `📋 "Wer putzt?" · "Putz: Manu 20.4. Küche" · "Meine Aufgaben?" · "Aufgaben?"\n` +
+  `☀️ "Dein Tag an" / "Dein Tag werktags" / "Dein Tag aus" (Morgen-Übersicht)\n` +
   `🛒 "Pfeffer auf die Liste" · "Was fehlt?" · "Pfeffer erledigt"\n` +
   `🥗 "Mitbringen Spieleabend: Salat" · "Wer bringt was Spieleabend?"\n` +
   `🎉 "Festorga" · "Festorga Feste" · "Festorga Sommerfest" · "Festorga Aufgabe: Deko" · "Festorga erledigt: Musik" · "Meine Festorga"\n` +
-  `🎬 "Kino heute Avatar"\n` +
-  `🚪 "Bewerber Lisa" · "Bewerber Status Lisa: eingeladen"\n` +
-  `📊 "Umfrage: Titel | morgen | bis Donnerstag"\n` +
-  `📖 "WLAN?" · "Müll?" (Haus-Wiki)\n` +
-  `📶 "WLAN QR" / "QR Code WLAN" — QR zum Scannen (Gäste verbinden sich automatisch)\n\n` +
-  `*Garten To-Do / Giessplan (Website WG-Kalender)*\n` +
+  `📖 "WLAN?" · "Müll?" · "WLAN QR" (QR-Code für Gäste) · "Kino heute Avatar"\n\n` +
+  `*Garten To-Do & Giessplan*\n` +
   `🌿 "garten erledigt" / "garten erledigt Rasen hinten"\n` +
   `💧 "gegossen" / "gegossen Wohnzimmer"\n\n` +
-  `*Wellness (Website WG-Kalender)*\n` +
-  `🛁 "Jacuzzi?" – Übersicht mit Wasserqualität (Temp, pH, Chlorgehalt)\n` +
-  `🛁 "Jacuzzi warm?" / "Ist der Jacuzzi warm?"\n` +
-  `🎬 "Kino frei?" · 🧖 "Sauna frei?" · 🛁 "Jacuzzi frei?"\n` +
-  `📅 Sauna buchen: *"Sauna besetzt von mir bis 20 Uhr"* · *"Sauna für Corina von 18 bis 21"*\n` +
-  `📅 Auch Jacuzzi/Kino: *"Jacuzzi besetzt von mir bis 15 Uhr"*\n\n` +
-  `*Anwesenheit*\n` +
-  `✅ "Bin da" / "Bin weg 1.5."\n` +
-  `📋 "Wer ist da?"\n\n` +
-  `*Schäden*\n` +
-  `🔧 "Schaden: Waschmaschine tropft | Keller | hoch"\n` +
-  `    (Foto mitschicken = wird angehängt)\n` +
-  `✅ "Schaden erledigt: Rasenmäher" — als repariert markieren\n` +
-  `📋 "Schäden"\n` +
-  `📱 Zuständige können auf der Website den WhatsApp-Erinnerungsrhythmus wählen (täglich bis alle 2 Wochen)\n\n` +
-  `*Event-Anmeldung & Umfragen*\n` +
-  `📊 *Variante B (Standard):* "Spieleabend morgen?" oder "Umfrage: Spieleabend | morgen" → Gustav schickt der WG *WhatsApp-Buttons* (Ja/Nein/Vielleicht)\n` +
-  `📋 *Zusammenfassung:* "Umfrage Status Spieleabend" / "Wie sieht's aus Spieleabend?"\n` +
-  `💬 *Variante A (Text):* "Umfrage Text: Spieleabend | morgen" → Antwort mit *Ja/Nein/Vielleicht Spieleabend*\n` +
-  `🌐 *Variante C:* Event erscheint auf der Website → ${WEBSITE_URL}/#events\n` +
-  `✅ Klassisch: "Ja Sommerfest" / "Nein Bierkastenlauf"\n` +
-  `📋 "Wer kommt zum Sommerfest?"\n\n` +
-  `*Sprachen*\n` +
-  `🇩🇪 Hochdeutsch · 🇨🇭 Züritüütsch & St. Gallerdeutsch (verstehen & antworten) · 🇬🇧 English · 🇫🇷 Français\n\n` +
-  `*Fotos* (Bild + Caption)\n` +
-  `🏠 "Foto Hausbild garten" — für Hausbilder\n` +
-  `🎉 "Foto Sommerfest" — für Event-Fotos\n` +
-  `🖼️ "Foto" — in die Galerie\n\n` +
-  `*Gästebuch*\n` +
-  `📝 "Gästebuch: Hatte ne mega Zeit bei euch"\n\n` +
+  `*Wellness*\n` +
+  `🛁 "Jacuzzi?" (Temp, pH, Chlor) · "Jacuzzi warm?" · "Kino/Sauna/Jacuzzi frei?"\n` +
+  `📅 Buchen: *"Sauna besetzt von mir bis 20 Uhr"* · *"Jacuzzi für Corina von 18 bis 21"*\n\n` +
+  `*Anwesenheit & Schäden*\n` +
+  `✅ "Bin da" / "Bin weg 1.5." · "Wer ist da?"\n` +
+  `🔧 "Schaden: Waschmaschine tropft | Keller | hoch" (Foto mitschicken) · "Schaden erledigt: …" · "Schäden"\n\n` +
   `*Erinnerungen*\n` +
   `🔔 "Erinner mich 30.4. um 8 Uhr an: Rechnung zahlen"\n` +
   `🔁 "Erinnere mich einmal die Woche an: Müll" · "täglich um 8 Medikamente"\n` +
   `🗑️ "Erinnerung für Müll entfernen" · "Meine Erinnerungen"\n\n` +
-  `🔢 *Kurzbefehle:* 1 Lichterkette an/aus · 2 Beete an/aus · 3 Salat an/aus · 4 Tomaten an/aus · 5 alles stoppen · 6 Wetter & See\n` +
-  `🎤 Sprachbefehle iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
-  `*Zimmer-Bewerber*\n` +
-  `➕ "Bewerber: Lisa, 25 | Studentin, super sympatisch | +41 79 123 45 67"\n` +
-  `📸 Foto + Caption "Foto Bewerber Lisa" — Foto anhängen\n` +
-  `📋 "Bewerber"\n` +
-  `📣 "Zimmer teilen" / "Inserat Zimmer" — Inserat-Text + Link (→ WHATSAPP_GROUP_RECIPIENTS)\n\n` +
-  `*Bewässerung / Smart Plugs*\n` +
-  `💧 *Zonen:* *giesse beet* · *giesse salat* · *giesse tomaten* (${PUMP_DEFAULT_MINUTES} min, Zahl = Minuten)\n` +
-  `💧 Auch: *"Giesse die Blumen"* (= Beet) · *"garten status"* · *"bewässerung zonen"*\n` +
-  `💧 Stop: *bewässerung stopp* · Regen ±6h: *trotzdem giesse tomaten*\n` +
-  `💧 *pumpe an* = Tomaten (Ventil + Pumpe) – Beete: *giesse beet* (nur Ventil)\n` +
-  `💧 "Pumpe aus" (auto-aus nach ${PUMP_DEFAULT_MINUTES} Min)\n` +
-  `💧 "Pumpe 20 Min" (auto-aus nach 20 Min, max. ${PUMP_MAX_MINUTES})\n` +
-  `💧 "Beet 20 Min" — andere Steckdose per Name\n` +
-  `💡 "Lichterkette an" / "Licht aus"\n` +
-  `📋 "Pumpen" — Status aller Steckdosen\n\n` +
+  `*Fotos, Gästebuch & Zimmer-Bewerber*\n` +
+  `📸 Bild + Caption: "Foto" (Galerie) · "Foto Hausbild garten" · "Foto Sommerfest" · "Foto Bewerber Lisa"\n` +
+  `📝 "Gästebuch: Text" · 🚪 "Bewerber" · "Bewerber: Name, Alter | Info | Tel" · "Bewerber Status Lisa: eingeladen" · "Zimmer teilen"\n\n` +
+  `*Bewässerung & Smart Plugs*\n` +
+  `💧 *giesse beet* · *giesse salat* · *giesse tomaten* (${PUMP_DEFAULT_MINUTES} min, Zahl = Min, max. ${PUMP_MAX_MINUTES})\n` +
+  `💧 "garten status" · "bewässerung zonen" · *bewässerung stopp* · *trotzdem giesse tomaten*\n` +
+  `💡 "Lichterkette an/aus" · "Pumpe an/aus/20 Min" (= Tomaten) · "Pumpen"\n\n` +
+  `🇨🇭 DE, Züritüütsch, St. Gallerdeutsch, EN, FR\n` +
   `🌐 ${WEBSITE_URL}`;
 
 const HELP_TEXT_EN =
   `👋 Hi! I'm *Gustav*, the bot for "Haus am See" (lakehouse WG in Switzerland). You can ask me anything – like ChatGPT, plus our house commands below.\n\n` +
+  `*Shortcuts (just send the number)*\n` +
+  `1 · Lights on/off\n` +
+  `2 · Flower beds on/off\n` +
+  `3 · Lettuce on/off\n` +
+  `4 · Tomatoes on/off\n` +
+  `5 · Stop all (pump & all valves)\n` +
+  `6 · Weather & Lake Pfäffikon temperature\n` +
+  `📱 Set up phone shortcuts (iPhone & Android): ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
+  `*Weather & Lake*\n` +
+  `🌤️ "Weather" / "Lake temp" / "6" — live weather + Lake Pfäffikon water temperature\n\n` +
   `*Events*\n` +
   `➕ "New event: Summer party 15.8. 6pm | BBQ by the lake"\n` +
   `🗑️ "Delete event: Summer party"\n` +
@@ -4081,8 +4063,6 @@ const HELP_TEXT_EN =
   `🔔 "Remind me 30.4. at 8am: Pay bill"\n` +
   `🔁 "Remind me every week: trash" · "daily at 8 medication"\n` +
   `🗑️ "Delete reminder trash" · "My reminders"\n\n` +
-  `🔢 *Shortcuts:* 1 lights toggle · 2 beds toggle · 3 lettuce toggle · 4 tomatoes toggle · 5 stop all · 6 weather & lake\n` +
-  `🎤 Voice shortcuts iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Room applicants*\n` +
   `➕ "Applicant: Lisa, 25 | Student, very friendly | +41 79 123 45 67"\n` +
   `📋 "Applicants"\n` +
@@ -4097,6 +4077,16 @@ const HELP_TEXT_EN =
 
 const HELP_TEXT_FR =
   `👋 Salut! Je suis *Gustav*, le bot de "Haus am See" (colocation au bord du lac en Suisse). Tu peux me poser n'importe quelle question – comme ChatGPT, plus nos commandes ci-dessous.\n\n` +
+  `*Raccourcis (envoie juste le chiffre)*\n` +
+  `1 · Guirlande on/off\n` +
+  `2 · Plates-bandes on/off\n` +
+  `3 · Salade on/off\n` +
+  `4 · Tomates on/off\n` +
+  `5 · Tout arrêter (pompe & vannes)\n` +
+  `6 · Météo & température du lac (Pfäffikersee)\n` +
+  `📱 Configurer les raccourcis téléphone (iPhone & Android): ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
+  `*Météo & Lac*\n` +
+  `🌤️ "Météo" / "Température du lac" / "6" — météo + température du lac de Pfäffikon\n\n` +
   `*Événements*\n` +
   `➕ "Nouvel événement: Fête d'été 15.8. 18h | BBQ au lac"\n` +
   `🗑️ "Supprimer événement: Fête d'été"\n` +
@@ -4131,8 +4121,6 @@ const HELP_TEXT_FR =
   `🔔 "Rappelle-moi 30.4. à 8h: Payer facture"\n` +
   `🔁 "Rappelle-moi chaque semaine: poubelle" · "chaque jour à 8h médicaments"\n` +
   `🗑️ "Rappel poubelle supprimer" · "Mes rappels"\n\n` +
-  `🔢 *Raccourcis:* 1 guirlande on/off · 2 plates-bandes on/off · 3 salade on/off · 4 tomates on/off · 5 tout arrêter · 6 météo & lac\n` +
-  `🎤 Raccourcis vocaux iPhone/Android: ${WEBSITE_URL}/siri-kurzbefehle.html\n\n` +
   `*Candidats chambre*\n` +
   `➕ "Candidat: Lisa, 25 | Étudiante, très sympa | +41 79 123 45 67"\n` +
   `📋 "Candidats"\n` +
@@ -4187,7 +4175,7 @@ function getHelpText(lang) {
 function isHelpQuery(raw) {
   const s = String(raw || "").trim();
   if (!s) return false;
-  return /^(hilfe|help|aide|commands?|befehle|was kannst du(?: eigentlich| alles| so)?|what can you do|que (?:peux|sais)-tu(?: faire)?)\s*[?.!]*$/i.test(s);
+  return /^(hilfe|help|aide|info|commands?|befehle|was kannst du(?: eigentlich| alles| so)*|what can you do|que (?:peux|sais)-tu(?: faire)?)\s*[?.!]*$/i.test(s);
 }
 
 /**

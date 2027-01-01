@@ -34,7 +34,7 @@ function helpText() {
     "5 · Alles stoppen (Pumpe und alle Ventile)\n" +
     "6 · Wetter & Seetemperatur\n\n" +
     "Einfach die Zahl schicken. 1–4 schalten um: an wenn aus, aus wenn an.\n\n" +
-    "🎤 Sprachbefehle: https://manu-manera.github.io/hausamsee/siri-kurzbefehle.html"
+    "📱 Kurzbefehle fürs Handy einrichten (iPhone & Android): https://manu-manera.github.io/hausamsee/siri-kurzbefehle.html"
   );
 }
 
